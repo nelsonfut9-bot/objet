@@ -94,6 +94,7 @@ a { color:inherit; }
 .sites .point { width:6px; height:6px; }
 .marche { padding:16px 0 6px; }
 .marche > h2 { display:flex; align-items:baseline; gap:8px; margin:0; padding:0 14px 6px; font-size:16.5px; line-height:1.2; font-weight:700; }
+.note { margin:0; padding:0 14px 9px; max-width:74ch; }
 .marche > h2 small { font-weight:400; font-size:13px; color:var(--gris); }
 .marche > h2 .trj { margin-left:auto; white-space:nowrap; }
 .bloc { border-top:1px solid var(--trait); }
@@ -168,7 +169,7 @@ dialog button { margin-top:14px; background:var(--encre); color:var(--papier); p
   :root { --cote:43px; }
   .l { padding:0 10px 0 12px; min-height:40px; }
   .outil, .match, .intro { padding-left:12px; padding-right:12px; }
-  .puces, .jour, .vues, .marche > h2, .detail, .ecart > a, .ecart .nom { padding-left:12px; padding-right:12px; }
+  .puces, .jour, .vues, .marche > h2, .detail, .ecart > a, .ecart .nom, .note { padding-left:12px; padding-right:12px; }
   .suite { margin-left:12px; }
   .l > .f { display:none; }
   .c { font-size:14.5px; } .c.top::before { inset:-6px 2px -5px; } .c.plus::after, .c.moins::after { right:0; } .c.top.plus::after, .c.top.moins::after { right:4px; }
@@ -181,7 +182,8 @@ dialog button { margin-top:14px; background:var(--encre); color:var(--papier); p
   .m { padding:8px 12px; grid-template-columns:38px minmax(0,1fr) auto; }
   .reglages { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:0 12px 9px; }
   .reglages > * { flex:none; }
-  .reglages select { max-width:36vw; }
+  .reglages select { max-width:36vw; font-size:16px; padding:5px 6px; }
+  #compet { font-size:16px; }
   .reglages .cherche { flex:1 1 120px; width:120px; min-width:0; font-size:16px; padding:5px 8px; }
   .reglages label { font-size:13px; }
   .court { display:none; }
@@ -255,12 +257,17 @@ if (!actifs.length) actifs = [0, 1, 2, 3, 4, 5];
 const cote = c => !c ? "" : (c >= 100 ? c.toFixed(0) : c >= 10 ? c.toFixed(1) : c < 1.2 && Math.abs(c * 100 - Math.round(c * 100)) > 1e-6 ? c.toFixed(3) : c.toFixed(2)).replace(".", ",");
 const pct = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + " %";
 const euros = x => x.toFixed(2).replace(".", ",") + " €";
-const paris = t => new Date(new Date(t * 1000).toLocaleString("en-US", {timeZone: "Europe/Paris"}));
-const heure = t => { const d = paris(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const HORLOGE = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Paris", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23"});
+function paris(t) {                                  // heure de Paris, quel que soit l'appareil ; n : numero du jour
+  const p = {};
+  for (const x of HORLOGE.formatToParts(new Date(t * 1000))) p[x.type] = +x.value;
+  return {j: p.day, m: p.month - 1, h: p.hour % 24, mn: p.minute, n: Date.UTC(p.year, p.month - 1, p.day) / 864e5};
+}
+const heure = t => { const d = paris(t); return String(d.h).padStart(2, "0") + ":" + String(d.mn).padStart(2, "0"); };
 const maintenant = () => Date.now() / 1000;
 function jour(t) {
-  const d = paris(t), a = paris(maintenant()), n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(a).setHours(0, 0, 0, 0)) / 864e5);
-  return n === 0 ? "Aujourd'hui" : n === 1 ? "Demain" : `${JOURS[d.getDay()][0].toUpperCase()}${JOURS[d.getDay()].slice(1)} ${d.getDate()}${d.getDate() === 1 ? "er" : ""} ${MOIS[d.getMonth()]}`;
+  const d = paris(t), n = d.n - paris(maintenant()).n, s = JOURS[new Date(d.n * 864e5).getUTCDay()];
+  return n === 0 ? "Aujourd'hui" : n === 1 ? "Demain" : `${s[0].toUpperCase()}${s.slice(1)} ${d.j}${d.j === 1 ? "er" : ""} ${MOIS[d.m]}`;
 }
 function dans(t) {
   const m = Math.round((t - maintenant()) / 60);
@@ -400,6 +407,7 @@ function peindreListe() {
 /* ------------------------------------------------------------------ une ligne de cotes */
 function cases(r, cle) {
   const m = mieux(r), n = nbSites(r);
+  if (cle.startsWith("e|")) cle = cle.slice(2);
   return actifs.map(i => {
     const c = val(r, i);
     if (!c) return `<span class="c rien">–</span>`;
@@ -482,6 +490,16 @@ function htmlMarche(x) {
   else if (deplies.has(id)) h += `<button class="suite" data-plus="${esc(id)}">Réduire</button>`;
   return h;
 }
+function grosEcarts(g) {                             // les paris du match ou un site paie le plus au-dessus des autres (3 sites au moins)
+  const l = [], vus = new Set();
+  for (const x of g) for (const [c, rows] of x[6]) for (const r of rows) {
+    const e = ecart(r), s = r.slice(1).filter(y => typeof y === "number").join();
+    if (e !== null && e >= .05 && mieux(r) <= 15 && !vus.has(s)) { vus.add(s); l.push([e, x, r, c, rows]); }
+  }
+  return l.sort((a, b) => b[0] - a[0]).slice(0, 40);
+}
+const htmlEcarts = l => `<h2>Plus gros écarts du match</h2><p class="petit note">Écart brut entre la meilleure cote et la moyenne des autres. Un gros écart peut aussi venir d'une règle différente : touche la ligne pour voir le nom du pari sur chaque site.</p>`
+  + l.map(([e, x, r, c, rows]) => { const k = "e|" + x[0] + "|" + r[0]; return `<div class="ecart"><div class="nom">${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}</div>${lignePari(r, k, "+" + pct(e, 0), e >= .1, ` <small>+${pct(e, 0)}</small>`)}${ouverts.has(k) ? detail(r, rows, c, x[7]) : ""}</div>`; }).join("");
 const ligneTrj = rows => `<div class="l trjs"><span>TRJ de chaque site</span>${actifs.map(i => { const t = trj(rows, i); return `<span class="c">${t ? (t * 100).toFixed(1).replace(".", ",") : ""}</span>`; }).join("")}<span class="f"></span></div>`;
 const enteteSites = sites => `<div class="l sites"><span></span>${actifs.map(i => {
   const s = sites && sites[i], a = s && s[0] ? maintenant() - s[1] : 0;
@@ -505,17 +523,27 @@ function peindreMatch() {
   poser($("#p-tete"), `<a class="retour" href="#/">Tous les matchs</a><h1>${m.dom && m.ext ? `${esc(m.dom)}&nbsp;<i>–</i> ${esc(m.ext)}` : esc(m.titre)}</h1>
     <div class="petit">${esc(m.comp)}, ${jour(m.debut).toLowerCase()} à ${heure(m.debut)} (${dans(m.debut)}). ${marchés(m.n)}${m.c ? `, dont ${m.c.toLocaleString("fr-FR")} paris présents chez plusieurs sites` : ""}.${SOURCE ? ` Cotes vérifiées à ${heure(Math.max(m.t, (liste.matchs.find(x => x.id === m.id) || {}).r || 0))}.` : ""}</div>${(m.ec || []).filter(x => actifs.includes(x[6])).slice(0, 4).map(x =>
       `<button class="repere" data-g="${esc(x[8])}"><b>${cote(val(x[5], x[6]))}</b> chez ${SITES[x[6]]} : ${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}, ${esc(x[5][0])}${x[1] > 0 ? ` (valeur +${pct(x[1], 0)})` : ""}</button>`).join("")}`);
+  const gros = grosEcarts(g);
   const fams = FAMILLES.map((n, i) => [n, i, i ? g.filter(x => x[1] === i).length : g.filter(x => x[2]).length]).filter(x => x[2]);
+  if (gros.length) fams.splice(1, 0, ["Plus gros écarts", -1, gros.length]);
   if (!fams.some(x => x[1] === famille)) famille = fams.length ? fams[0][1] : 0;
   poser($("#p-fam"), fams.map(([n, i]) => `<button data-f="${i}" class="${i === famille && !cherche ? "on" : ""}">${n}</button>`).join(""));
-  const pers = [...new Set(g.filter(x => famille ? x[1] === famille : x[2]).map(x => groupePer(x[5])))].sort((a, b) => debutPer(a) - debutPer(b) || a.localeCompare(b));
-  if (per !== "*" && !pers.includes(per)) per = pers.includes("m") ? "m" : "*";
+  const pers = famille < 0 ? [] : [...new Set(g.filter(x => famille ? x[1] === famille : x[2]).map(x => groupePer(x[5])))].sort((a, b) => debutPer(a) - debutPer(b) || a.localeCompare(b));
+  if (famille >= 0 && per !== "*" && !pers.includes(per)) per = pers.includes("m") ? "m" : "*";
   poser($("#p-per"), [...pers, ...(pers.length > 1 ? ["*"] : [])].map(x => `<option value="${x}">${nomPer(x)}</option>`).join(""));
   $("#p-per").value = per;
   $("#p-per").hidden = pers.length < 2 || !!cherche;
   poser($("#p-sites"), enteteSites(m.sites));
   // chaque marche garde sa place : seuls ceux qui ont change sont redessines
-  const z = $("#p-marches"), l = choisir(g);
+  const z = $("#p-marches");
+  if (famille < 0 && !cherche) {
+    html.set(z, "ecarts");
+    let s = z.querySelector(":scope > .marche[data-g='*']");
+    if (!s) { s = Object.assign(document.createElement("section"), {className: "marche"}); s.dataset.g = "*"; z.replaceChildren(s); }
+    poser(s, htmlEcarts(gros));
+    return;
+  }
+  const l = choisir(g);
   if (!l.length) { z.innerHTML = `<p class="pas">${cherche ? "Rien ne correspond dans ce match. Essaie un nom de joueur ou un mot du marché." : "Aucun marché ici avec les sites cochés."}</p>`; html.delete(z); return; }
   const ids = l.map(x => x[0]).join("\n");
   if (html.get(z) !== ids) {
