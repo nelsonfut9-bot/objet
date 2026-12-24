@@ -287,11 +287,10 @@ function mieux(r) {
   return m;
 }
 const nbSites = r => actifs.reduce((n, i) => n + (val(r, i) ? 1 : 0), 0);
-function ecart(r) {                                  // la meilleure cote par rapport a la moyenne des autres sites
-  const m = mieux(r), l = actifs.map(i => val(r, i)).filter(Boolean);
-  if (l.length < 3) return null;
-  l.splice(l.indexOf(m), 1);
-  return m / (l.reduce((a, b) => a + b, 0) / l.length) - 1;
+function ecart(r) {                                  // la meilleure cote par rapport a la deuxieme (3 sites au moins ; Vbet et OlyBet, meme plateforme, comptent pour un)
+  if (nbSites(r) < 3) return null;
+  const m = mieux(r), i = actifs.find(i => val(r, i) === m), autres = actifs.filter(j => j !== i && !(i > 3 && j > 3)).map(j => val(r, j));
+  return m / Math.max(...autres) - 1;
 }
 function trj(rows, i) {                              // i : un site ; sans i : la meilleure cote de chaque issue
   let s = 0;
@@ -354,7 +353,7 @@ const Cotes = SOURCE ? EnLigne : Direct;
 /* ------------------------------------------------------------------ programme des matchs */
 const marchés = n => n + (n > 1 ? " marchés" : " marché");
 const nMatchs = n => n + (n > 1 ? " matchs" : " match");
-const nomSport = m => m.nba ? "NBA" : m.sport;
+const dire = s => s === "Saut a ski" ? "Saut à ski" : s, nomSport = m => m.nba ? "NBA" : dire(m.sport);
 function filtres() {
   const q = plat(cherche_liste()).split(/\s+/).filter(Boolean);
   return liste.matchs.filter(m => m.debut > maintenant() - 60 && (!sport || sport === m.sport || sport === "NBA" && m.nba) && (!compet || m.comp === compet)
@@ -386,7 +385,7 @@ function peindreListe() {
   const sports = Object.entries(n).filter(([s]) => s !== "NBA").sort((a, b) => b[1] - a[1]);
   if (n.NBA) sports.unshift(["NBA", n.NBA]);
   if (sport && !n[sport]) sport = "";
-  poser($("#sports"), [["", liste.matchs.length], ...sports].map(([s, k]) => `<button data-s="${esc(s)}" class="${s === sport ? "on" : ""}">${s || "Tous"}<small>${k}</small></button>`).join(""));
+  poser($("#sports"), [["", liste.matchs.length], ...sports].map(([s, k]) => `<button data-s="${esc(s)}" class="${s === sport ? "on" : ""}">${esc(dire(s)) || "Tous"}<small>${k}</small></button>`).join(""));
   const comps = {};
   if (sport && sport !== "NBA") for (const m of liste.matchs) if (m.sport === sport && m.debut > maintenant() - 60) comps[m.comp] = (comps[m.comp] || 0) + 1;
   const lc = Object.entries(comps).sort((a, b) => a[0].localeCompare(b[0]));
@@ -498,13 +497,13 @@ function grosEcarts(g) {                             // les paris du match ou un
   }
   return l.sort((a, b) => b[0] - a[0]).slice(0, 40);
 }
-const htmlEcarts = l => `<h2>Plus gros écarts du match</h2><p class="petit note">Écart brut entre la meilleure cote et la moyenne des autres. Un gros écart peut aussi venir d'une règle différente : touche la ligne pour voir le nom du pari sur chaque site.</p>`
+const htmlEcarts = l => `<h2>Plus gros écarts du match</h2><p class="petit note">Ce que la meilleure cote paie de plus que la deuxième. Un gros écart peut aussi venir d'une règle différente : touche la ligne pour voir le nom du pari sur chaque site.</p>`
   + l.map(([e, x, r, c, rows]) => { const k = "e|" + x[0] + "|" + r[0]; return `<div class="ecart"><div class="nom">${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}</div>${lignePari(r, k, "+" + pct(e, 0), e >= .1, ` <small>+${pct(e, 0)}</small>`)}${ouverts.has(k) ? detail(r, rows, c, x[7]) : ""}</div>`; }).join("");
 const ligneTrj = rows => `<div class="l trjs"><span>TRJ de chaque site</span>${actifs.map(i => { const t = trj(rows, i); return `<span class="c">${t ? (t * 100).toFixed(1).replace(".", ",") : ""}</span>`; }).join("")}<span class="f"></span></div>`;
 const enteteSites = sites => `<div class="l sites"><span></span>${actifs.map(i => {
   const s = sites && sites[i], a = s && s[0] ? maintenant() - s[1] : 0;
   return `<span>${SITES[i]}<small>${!sites ? "" : !s || !s[0] ? "absent" : s[0] === 2 && !SOURCE ? '<i class="point direct"></i>direct' : age(a)}</small></span>`;
-}).join("")}<span class="f" title="La meilleure cote par rapport à la moyenne des autres sites">${sites ? "écart" : ""}</span></div>`;
+}).join("")}<span class="f" title="Ce que la meilleure cote paie de plus que la deuxième">${sites ? "écart" : ""}</span></div>`;
 
 function poser(el, h) { if (html.get(el) !== h) { html.set(el, h); el.innerHTML = h; } }
 function peindreMatch() {
@@ -577,7 +576,7 @@ function peindreEcarts() {
   const nom = (titre, sous) => `<div class="nom">${esc(titre)}${sous ? `, ${esc(sous)}` : ""}</div>`;
   const ec = ecarts.ec.filter(x => bon(x[0]) && actifs.includes(x[6]) && mieux(x[5]) === val(x[5], x[6]));
   const t = ecarts.trj.filter(x => bon(x[0])).map(x => [trj(x[4]), x]).filter(x => x[0] >= .93).sort((a, b) => b[0] - a[0]).slice(0, 60);
-  let h = `<div class="intro"><h1>Écarts du moment</h1><p>Les cotes qui dépassent nettement celles des autres sites, contrôlées par le moteur, puis les meilleurs TRJ en jouant chaque issue là où elle paie le plus.${sport ? ` Sport affiché : ${esc(sport)}.` : ""}</p></div>${enteteSites(null)}`;
+  let h = `<div class="intro"><h1>Écarts du moment</h1><p>Les cotes qui dépassent nettement celles des autres sites, contrôlées par le moteur, puis les meilleurs TRJ en jouant chaque issue là où elle paie le plus.${sport ? ` Sport affiché : ${esc(dire(sport))}.` : ""}</p></div>${enteteSites(null)}`;
   h += `<section class="marche"><h2>Cotes au-dessus des autres <small>${ec.length || ""}</small></h2>` + (ec.map(([i, v, seul, titre, sous, r, s, d, g]) => `<div class="ecart">${tete(par[i], g, v > 0 ? `valeur +${pct(v, 0)}` : "")}${nom(titre, sous)}
     <div class="l"><span class="t"><b>${esc(r[0])}</b>${seul ? '<br><span class="petit">un seul avis en face</span>' : ""}</span>${cases(r, "e" + i + titre + r[0])}<span class="f">depuis ${age(maintenant() - d)}</span></div></div>`).join("")
     || `<p class="pas">Aucune cote nettement au-dessus des autres en ce moment.</p>`) + "</section>";
