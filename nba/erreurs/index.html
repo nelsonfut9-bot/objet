@@ -159,10 +159,11 @@ a { color:inherit; }
 .gestes a { font-weight:600; text-underline-offset:3px; font-size:14.5px; }
 .gestes a.bouton { background:var(--encre); color:var(--papier); padding:9px 16px; border-radius:4px; text-decoration:none; }
 .noms { list-style:none; margin:0; padding:0; font-size:14px; }
-.noms li { display:grid; grid-template-columns:104px 52px minmax(0,1fr); gap:8px; padding:5px 0; border-bottom:1px solid var(--trait); align-items:baseline; }
+.noms li { display:grid; grid-template-columns:104px 52px minmax(0,1fr) auto; gap:8px; padding:5px 0; border-bottom:1px solid var(--trait); align-items:baseline; }
 .noms li .ic { margin:-2px 7px 0 0; }
 .noms li b { font-weight:620; font-feature-settings:"tnum"; }
 .noms li span { color:var(--gris); overflow-wrap:anywhere; font-size:13px; }
+.noms li a { font-weight:600; font-size:13px; text-underline-offset:3px; }
 .noms li.ici b + b { background:var(--stabilo); color:#1a1a10; justify-self:start; padding:0 5px; margin-left:-5px; border-radius:2px 5px 3px 5px; }
 .noms.lies li { grid-template-columns:minmax(0,1fr) auto auto; gap:12px; }
 
@@ -236,7 +237,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
   .cotes .c::before { inset:0 !important; }
   .cotes .ic { display:inline-block; --t:18px; }
   .plus { padding:4px 12px 18px; gap:14px; }
-  .noms li { grid-template-columns:96px 46px minmax(0,1fr); }
+  .noms li { grid-template-columns:96px 46px minmax(0,1fr) auto; }
   .bilan { padding:0 12px 30px; }
   .duo { grid-template-columns:minmax(0,1fr); }
   .large { margin:0 -12px; padding:0 12px; }
@@ -507,7 +508,7 @@ function ligneErreur({f, lies}) {
   const bas = c ? (vives[f.id] || f.ve ? `depuis ${age(maintenant() - vueA(f))}` : "à revérifier") : f.du ? `tenue ${duree(f.du)}` : f.st <= maintenant() && !r ? "match commencé" : "";
   const face = f.ty === "trj" && f.fa ? `<span class="m">En face : ${f.fa.map(([l, i, o]) => `${esc(l)} à ${cote(o)} chez ${SITES[i] || "un autre site"}`).join(", ")}</span>` : "";
   return `<span class="h${f.t > vuAvant && solide(f) ? " neuve" : ""}">${heure(vueA(f))}${canal && canal !== "autres" ? logoComp({...f, sport: f.s}) : signe(f.c === "nba" ? "NBA" : f.s)}</span>
-    <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))} : <b>${esc(f.p)}</b>${f.n ? `<i>${f.n === 1 ? "un seul avis" : "écartée"}</i>` : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
+    <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))}\u00a0: <b>${esc(f.p)}</b>${f.n ? `<i>${f.n === 1 ? "un seul avis" : "écartée"}</i>` : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
     <span class="m">${ic(b0)}${f.dom && f.ext ? `${esc(f.dom)} – ${ic(b1)}${esc(f.ext)}` : esc(rencontre(f))}, ${quand(f.st)}</span>${face}</span>
     <span class="cotes">${cellules(f)}</span>
     <span class="v">${r ? `<b class="${r[1]}">${r[0]}</b>` : `<b>${titre}</b>`}<small>${bas}</small></span>`;
@@ -526,15 +527,15 @@ function pourquoi(f) {
   return t.map(x => `<p>${x}</p>`).join("");
 }
 function detail({f, lies}) {
-  const c = cours(f), v = vives[f.id], q = c && v && v.q.length ? v.q : f.q || [], r = resultat(f), noms = f.no || {};
+  const c = cours(f), v = vives[f.id], q = c && v && v.q.length ? v.q : f.q || [], r = resultat(f), noms = f.no || {}, pages = c && v && v.u || {};
   const suite = [f.fo && `Repérée ${quand(f.t)}, elle est revenue ${f.fo > 2 ? f.fo - 1 + " fois" : "une fois"}.`, f.tf && esc(f.tf), f.clv !== undefined && `Au coup d'envoi, ce pari valait ${f.clv > 0 ? "encore " : ""}<b>${signePct(f.clv)}</b> par rapport au dernier prix juste.`,
     r && `Résultat : <b>${r[0].toLowerCase()}</b>${f.sc ? ` (${esc(f.sc)})` : ""}.`].filter(Boolean);
   const sites = [...new Set([f.i, ...COLONNES.filter(i => q[i])])].filter(i => q[i] || i === f.i);
   const lien = !f.ve && f.st > maintenant() ? `../cotes/#/m/${f.m}/${encodeURIComponent(f.g || "")}` : "";
   return `<div class="plus"><div>${pourquoi(f)}${suite.length ? `<p>${suite.join(" ")}</p>` : ""}${courbe(f)}
-      <div class="gestes">${f.u && f.st > maintenant() ? `<a class="${c ? "bouton" : ""}" href="${esc(f.u)}" target="_blank" rel="noopener">Ouvrir ${SITES[f.i]}</a>` : ""}${lien ? `<a href="${lien}">Toutes les cotes du match</a>` : ""}</div></div>
-    <div>${sites.length ? `<h3>Chez chaque site${c ? "" : ", quand elle a été repérée"}</h3><ul class="noms">${sites.map(i => `<li class="${i === f.i ? "ici" : ""}"><b>${ic(DOMAINES[i])}${SITES[i]}</b><b>${cote(q[i] || f.k)}</b><span>${noms[i] ? `${esc(noms[i][0])}${noms[i][1] && noms[i][1] !== noms[i][0] ? ` : ${esc(noms[i][1])}` : ""}` : ""}</span></li>`).join("")}</ul>` : ""}
-    ${lies.length ? `<h3>Paris liés, même match chez ${SITES[f.i]}</h3><ul class="noms lies">${lies.map(x => `<li><span>${esc(libelle(x))} : ${esc(x.p)}</span><b>${cote(x.k)}</b><span>${cours(x) ? "en cours" : `tenue ${duree(x.du)}`}</span></li>`).join("")}</ul>` : ""}</div></div>`;
+      <div class="gestes">${(pages[f.i] || f.u) && f.st > maintenant() ? `<a class="${c ? "bouton" : ""}" href="${esc(pages[f.i] || f.u)}" target="_blank" rel="noopener">Ouvrir ${SITES[f.i]}</a>` : ""}${lien ? `<a href="${lien}">Toutes les cotes du match</a>` : ""}</div></div>
+    <div>${sites.length ? `<h3>Chez chaque site${c ? "" : ", quand elle a été repérée"}</h3><ul class="noms">${sites.map(i => `<li class="${i === f.i ? "ici" : ""}"><b>${ic(DOMAINES[i])}${SITES[i]}</b><b>${cote(q[i] || f.k)}</b><span>${noms[i] ? `${esc(noms[i][0])}${noms[i][1] && noms[i][1] !== noms[i][0] ? ` : ${esc(noms[i][1])}` : ""}` : ""}</span>${pages[i] ? `<a href="${esc(pages[i])}" target="_blank" rel="noopener">Ouvrir</a>` : ""}</li>`).join("")}</ul>` : ""}
+    ${lies.length ? `<h3>Paris liés, même match chez ${SITES[f.i]}</h3><ul class="noms lies">${lies.map(x => `<li><span>${esc(libelle(x))}\u00a0: ${esc(x.p)}</span><b>${cote(x.k)}</b><span>${cours(x) ? "en cours" : `tenue ${duree(x.du)}`}</span></li>`).join("")}</ul>` : ""}</div></div>`;
 }
 
 /* ------------------------------------------------------------------ courbe : les deux cotes depuis la detection, l'ecart entre elles surligne */
@@ -545,7 +546,7 @@ function graduations(a, b, n = 3) {
   return out;
 }
 function courbe(f) {
-  const v = vives[f.id], c = cours(f), h = (v && v.h.length ? v.h : f.h) || [], u = c ? maintenant() - f.t : Math.min(f.st - f.t, Math.max((f.fin - f.t) * 1.5, f.fin - f.t + 180));
+  const v = vives[f.id], c = cours(f), h = [...(v && v.h.length ? v.h : f.h) || []].sort((a, b) => a[0] - b[0]), u = c ? maintenant() - f.t : Math.min(f.st - f.t, Math.max((f.fin - f.t) * 1.5, f.fin - f.t + 180));
   const cote2 = h.some(x => x[2]) ? 2 : 3, pts = h.filter(x => x[0] <= u);
   if (!pts.length || !pts.some(x => x[1])) return "";
   if (pts.length < 2 || u < 60) return c && u > 300 ? `<p>Aucune des deux cotes n'a bougé depuis ${heure(f.t)}.</p>` : "";
