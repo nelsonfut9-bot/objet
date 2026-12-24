@@ -95,6 +95,7 @@ a { color:inherit; }
 .marche { padding:16px 0 6px; }
 .marche > h2 { display:flex; align-items:baseline; gap:8px; margin:0; padding:0 14px 6px; font-size:16.5px; line-height:1.2; font-weight:700; }
 .note { margin:0; padding:0 14px 9px; max-width:74ch; }
+.ecart + h2 { margin-top:34px; }
 .marche > h2 small { font-weight:400; font-size:13px; color:var(--gris); }
 .marche > h2 .trj { margin-left:auto; white-space:nowrap; }
 .bloc { border-top:1px solid var(--trait); }
@@ -294,13 +295,18 @@ function ecart(r) {                                  // la meilleure cote par ra
 }
 /* Un gros ecart ne veut pas toujours dire qu'un site se trompe. Un site qui paie « oui » 5,50 et « non » 1,01 ne croit pas a 5,50 : il met toute sa marge
    sur la grosse cote. La meilleure cote est donc comparee a la probabilite que donnent les autres sites, marge retiree, quand l'issue opposee est connue. */
-function jumeaux(x) {                                // sites qui affichent les memes cotes dans ce marche (meme fournisseur) : un seul avis
-  const n = {}, e = {};
-  for (const [, rows] of x[6]) for (const r of rows) for (const a of actifs) for (const b of actifs) {
-    const u = a < b && val(r, a), v = u && val(r, b);
-    if (v && Math.max(u, v) >= 1.6) { const k = a * 6 + b; n[k] = (n[k] || 0) + 1; if (u === v) e[k] = (e[k] || 0) + 1; }
+function jumeaux(x) {                                // sites qui affichent les memes cotes dans ce marche, a un facteur pres (meme fournisseur) : un seul avis
+  const n = {}, e = {}, q = {};
+  for (const [c, rows] of x[6]) for (const r of rows) for (const a of actifs) for (const b of actifs) {
+    const u = a < b && val(r, a), v = u && val(r, b), k = a * 6 + b;
+    if (!v || Math.max(u, v) < 1.6) continue;
+    n[k] = (n[k] || 0) + 1;
+    if (u === v) e[k] = (e[k] || 0) + 1;
+    if (!c && Math.min(u, v) < 30) (q[k] = q[k] || []).push(Math.log(u / v));
   }
-  return new Set([29, ...Object.keys(n).filter(k => n[k] >= 5 && e[k] >= n[k] / 2).map(Number)]);       // 29 : Vbet et OlyBet
+  const milieu = (l, p) => l.sort((a, b) => a - b)[Math.floor(l.length * p)];
+  const suit = l => { if (!l || l.length < 8) return false; const m = milieu(l, .5); return milieu(l.map(y => Math.abs(y - m)), .8) <= .035; };
+  return new Set([29, ...Object.keys(n).filter(k => n[k] >= 5 && e[k] >= n[k] / 2 || suit(q[k])).map(Number)]);       // 29 : Vbet et OlyBet
 }
 const DEUX = /^(plus|moins) de |^(oui|non)$|: (oui|non)$/i;
 function probaAutres(r, rows, complet, autres) {
@@ -318,12 +324,11 @@ function probaAutres(r, rows, complet, autres) {
   }
   return l.length ? l.sort((a, b) => a - b)[l.length >> 1] : null;
 }
-function solide(r, rows, complet, J) {               // deux avis independants en face, et une cote au-dessus de ce qu'ils jugent juste
+function avis(r, rows, complet, J) {                 // combien d'avis independants en face (0 si la cote ne depasse pas ce qu'ils jugent juste)
   const m = mieux(r), i = actifs.find(i => val(r, i) === m), autres = actifs.filter(j => j !== i && val(r, j) && !(i > 3 && j > 3)), g = [];
   for (const j of autres) if (!g.some(k => J.has(Math.min(k, j) * 6 + Math.max(k, j)))) g.push(j);
-  if (g.length < 2) return false;
   const p = probaAutres(r, rows, complet, autres);
-  return p === null || m * p >= 1;
+  return p === null || m * p >= 1 ? g.length : 0;
 }
 function trj(rows, i) {                              // i : un site ; sans i : la meilleure cote de chaque issue
   let s = 0;
@@ -512,7 +517,7 @@ function htmlMarche(x) {
   for (const [c, rows] of li) {
     const lt = c && !seul ? trj(rows) : 0;
     h += `<div class="bloc">` + rows.map((r, i) => {
-      const k = id + "|" + r[0], e = ecart(r), fort = e !== null && e >= .1 && solide(r, lignes.length === 1 ? lignes[0][1] : rows, c, J);
+      const k = id + "|" + r[0], e = ecart(r), fort = e !== null && e >= .1 && avis(r, lignes.length === 1 ? lignes[0][1] : rows, c, J) > 0;
       const fin = lt && i === rows.length - 1 ? `TRJ ${pct(lt)}` : e !== null && e >= .03 ? "+" + pct(e, 0) : "";
       const petit = (fort ? ` <small>+${pct(e, 0)}</small>` : "") + (lt && i === rows.length - 1 ? ` <small class="tr">TRJ ${pct(lt)}</small>` : "");
       return lignePari(r, k, fin, fort && !(lt && i === rows.length - 1), petit) + (ouverts.has(k) ? detail(r, rows, c, noms) : "");
@@ -528,13 +533,22 @@ function grosEcarts(g) {                             // les paris du match ou un
     let J = null;
     for (const [c, rows] of x[6]) for (const r of rows) {
       const e = ecart(r), s = r.slice(1).filter(y => typeof y === "number").join();
-      if (e !== null && e >= .05 && mieux(r) <= 15 && !vus.has(s) && solide(r, rows, c, J = J || jumeaux(x))) { vus.add(s); l.push([e, x, r, c, rows]); }
+      if (e === null || e < .05 || mieux(r) > 15 || vus.has(s)) continue;
+      const n = avis(r, rows, c, J = J || jumeaux(x));
+      if (n) { vus.add(s); l.push([e, x, r, c, rows, n]); }
     }
   }
-  return l.sort((a, b) => b[0] - a[0]).slice(0, 40);
+  l.sort((a, b) => b[0] - a[0]);
+  return [...l.filter(x => x[5] > 1).slice(0, 30), ...l.filter(x => x[5] === 1).slice(0, 15)];
 }
-const htmlEcarts = l => `<h2>Plus gros écarts du match</h2><p class="petit note">Ce que la meilleure cote paie de plus que la deuxième, sans les écarts dus seulement à la marge des sites. Une règle différente peut aussi expliquer un gros écart : touche la ligne pour voir le nom du pari sur chaque site.</p>`
-  + l.map(([e, x, r, c, rows]) => { const k = "e|" + x[0] + "|" + r[0]; return `<div class="ecart"><div class="nom">${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}</div>${lignePari(r, k, "+" + pct(e, 0), e >= .1, ` <small>+${pct(e, 0)}</small>`)}${ouverts.has(k) ? detail(r, rows, c, x[7]) : ""}</div>`; }).join("");
+const htmlEcarts = l => {
+  const lignes = n => l.filter(x => n ? x[5] > 1 : x[5] === 1).map(([e, x, r, c, rows]) => {
+    const k = "e|" + x[0] + "|" + r[0];
+    return `<div class="ecart"><div class="nom">${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}</div>${lignePari(r, k, "+" + pct(e, 0), e >= .1, ` <small>+${pct(e, 0)}</small>`)}${ouverts.has(k) ? detail(r, rows, c, x[7]) : ""}</div>`;
+  }).join(""), un = lignes(false);
+  return `<h2>Plus gros écarts du match</h2><p class="petit note">Ce que la meilleure cote paie de plus que la deuxième, sans les écarts dus seulement à la marge des sites. Une règle différente peut aussi expliquer un gros écart : touche la ligne pour voir le nom du pari sur chaque site.</p>${lignes(true)}`
+    + (un ? `<h2>Un seul avis en face</h2><p class="petit note">Ici, les autres sites affichent les cotes d'un même fournisseur. On ne sait donc pas qui a raison.</p>${un}` : "");
+};
 const ligneTrj = rows => `<div class="l trjs"><span>TRJ de chaque site</span>${actifs.map(i => { const t = trj(rows, i); return `<span class="c">${t ? (t * 100).toFixed(1).replace(".", ",") : ""}</span>`; }).join("")}<span class="f"></span></div>`;
 const enteteSites = sites => `<div class="l sites"><span></span>${actifs.map(i => {
   const s = sites && sites[i], a = s && s[0] ? maintenant() - s[1] : 0;
