@@ -29,6 +29,7 @@ a { color:inherit; }
 .pas { color:var(--gris); padding:28px 16px; max-width:46ch; }
 /* logos : icone officielle, posee sur du blanc pour rester lisible en sombre ; rien tant qu'elle n'est pas arrivee */
 .ic { display:inline-block; flex:none; width:var(--t,18px); height:var(--t,18px); padding:1px; border-radius:4px; background:center/contain no-repeat content-box border-box; vertical-align:middle; }
+.ic.dr { height:calc(var(--t,18px)*.7); padding:0; border-radius:2px; background-size:cover; box-shadow:0 0 0 1px var(--trait); }
 .em { display:inline-block; flex:none; font-style:normal; line-height:1; font-size:15px; }
 
 /* ---- entree */
@@ -77,6 +78,7 @@ a { color:inherit; }
 .m.ici { box-shadow:inset 4px 0 0 var(--encre); }
 .m .h { font-size:13.5px; font-variation-settings:var(--serre); font-feature-settings:"tnum"; align-self:start; padding-top:1px; }
 .m .h .ic, .m .h .em { display:block; --t:21px; margin-top:4px; }
+.m .h .dr { margin-top:7px; }
 .m .e b .ic { --t:17px; margin:-2px 6px 0 0; }
 .m .e b { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.28; }
 .m .e small { display:block; font-size:12px; color:var(--gris); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
@@ -338,7 +340,7 @@ function ic(x, titre = "", grand = false) {          // une seule demande par im
     im.src = u;
   }
   if (images.get(u) < 0) return "";
-  return `<i class="ic i${images.get(u)}"${titre ? ` role="img" aria-label="${esc(titre)}" title="${esc(titre)}"` : ' aria-hidden="true"'}></i>`;
+  return `<i class="ic i${images.get(u)}${x[0] === "=" ? " dr" : ""}"${titre ? ` role="img" aria-label="${esc(titre)}" title="${esc(titre)}"` : ' aria-hidden="true"'}></i>`;
 }
 const icSite = i => ic(DOMAINES[i]);
 const signe = s => s === "NBA" ? ic("nba.com") : SIGNES[s] ? `<i class="em" aria-hidden="true">${SIGNES[s]}</i>` : "";
