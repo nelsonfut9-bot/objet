@@ -636,8 +636,8 @@ function peindreFronton() {
   poser($("#fronton"), `<h1>${signeCanal(canal)}${esc(nomCanal(canal))}</h1><div class="onglets"><a href="#/${canal}" class="${vue === "fil" ? "on" : ""}">Le fil</a><a href="#/${v}bilan" class="${vue === "bilan" ? "on" : ""}">Bilan</a></div>${t ? `<p>${t}</p>` : ""}`);
 }
 
-/* ------------------------------------------------------------------ bilan. Ligne : [heure, canal, site, famille, cote, valeur, duree, fin, valeur au coup d'envoi, resultat, gain, genre, type] */
-const T = 0, CA = 1, SI = 2, FA = 3, CO = 4, VA = 5, DU = 6, FI = 7, CL = 8, RE = 9, GA = 10, GE = 11;
+/* ------------------------------------------------------------------ bilan. Ligne : [heure, canal, site, famille, cote, valeur, duree, fin, valeur au coup d'envoi, resultat, gain, genre, type, TRJ croise] */
+const T = 0, CA = 1, SI = 2, FA = 3, CO = 4, VA = 5, DU = 6, FI = 7, CL = 8, RE = 9, GA = 10, GE = 11, TR = 13;
 const regle = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
 const somme = l => l.reduce((a, b) => a + b, 0), moyenne = l => l.length ? somme(l) / l.length : null;
 function mesures(l) {
@@ -657,6 +657,7 @@ function tableau(titre, note, l, cle, nom, ordre) {
   return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table><thead><tr><th></th><th>Erreurs</th><th>Valeur moyenne</th><th>Durée médiane</th><th>Valeur au coup d'envoi</th><th>Réglées</th><th>Gagnées</th><th>Gain</th></tr></thead><tbody>${li.join("")}</tbody></table></div>`;
 }
 const DUREES = [["Moins de 2 min", 0, 120], ["2 à 10 min", 120, 600], ["10 à 30 min", 600, 1800], ["30 min à 2 h", 1800, 7200], ["Plus de 2 h", 7200, 1e12]];
+const TRJS = [["100 à 102 %", 0, 1.02], ["102 à 105 %", 1.02, 1.05], ["105 à 110 %", 1.05, 1.1], ["110 % et plus", 1.1, 99]];
 const COTES = [["Moins de 2", 0, 2], ["2 à 3", 2, 3], ["3 à 5", 3, 5], ["5 à 10", 5, 10], ["10 et plus", 10, 1e9]];
 function gains(l) {                                  // cumul, une unite sur chaque erreur reglee
   const r = l.filter(regle);
@@ -679,13 +680,14 @@ function peindreBilan() {
     m.nc && `Au coup d'envoi, elles valaient en moyenne <b>${signePct(m.clv, 1)}</b> par rapport au dernier prix juste (${m.nc} mesurée${m.nc > 1 ? "s" : ""}).`,
     m.r ? `${m.r} pari${m.r > 1 ? "s" : ""} réglé${m.r > 1 ? "s" : ""}, ${m.g} gagné${m.g > 1 ? "s" : ""} : <b>${unites(m.gain)}</b> pour une unité sur chacun, soit ${signePct(m.roi, 1)}.` : "Les premiers résultats arrivent après les matchs."].filter(Boolean);
   const par = DUREES.map(([n, a, b]) => [n, fin.filter(x => x[DU] >= a && x[DU] < b).length]), max = Math.max(1, ...par.map(x => x[1])), gain = gains(l);
-  const durees = fin.length > 3 ? `<div><h2>Combien de temps elles tiennent</h2><p class="petit">Le temps qu'il reste pour jouer une fois l'erreur repérée.</p><div class="barres">${par.map(([n, k]) => `<span>${n}</span><div title="${k} erreur${k > 1 ? "s" : ""}, ${pct(k / fin.length, 0)}"><i style="width:${(k / max * 80).toFixed(1)}%"></i><b>${k}</b></div>`).join("")}</div></div>` : "";
+  const durees = fin.length > 3 ? `<div><h2>Combien de temps elles tiennent</h2><p class="petit">Le temps qu'il reste pour jouer une fois l'erreur repérée.</p><div class="barres">${par.map(([n, k]) => `<span>${n}</span><div title="${k} erreur${k > 1 ? "s" : ""}, ${pct(k / fin.length, 0)}">${k ? `<i style="width:${(k / max * 80).toFixed(1)}%"></i>` : ""}<b>${k}</b></div>`).join("")}</div></div>` : "";
   poser(z, `${choix}<p style="max-width:72ch;line-height:1.5;margin:14px 0 0">${phrases.join(" ")}</p>${m.r && m.r < 100 ? `<p class="petit" style="margin-top:6px">Avec moins de 100 paris réglés, le gain dépend surtout de la chance. La valeur au coup d'envoi dit plus tôt si les erreurs étaient vraies.</p>` : ""}
     ${gain && durees ? `<div class="duo">${gain}${durees}</div>` : gain || durees}
     ${canal ? "" : tableau("Par sport", "", l, x => x[CA], c => `<a href="#/${c}/bilan" style="text-decoration:none">${signeCanal(c)}${esc(nomCanal(c))}</a>`)}
     ${tableau("Par site", "Le site dont la cote était trop haute.", l, x => x[SI], i => `${ic(DOMAINES[i])}${SITES[i] || "?"}`)}
     ${tableau("Par type de pari", "", l, x => x[FA], i => bilan.familles[i])}
-    ${tableau("Par cote", "", l, x => COTES.findIndex(c => x[CO] >= c[1] && x[CO] < c[2]), i => COTES[i][0], (a, b) => a[0] - b[0])}`);
+    ${tableau("Par cote", "", l, x => COTES.findIndex(c => x[CO] >= c[1] && x[CO] < c[2]), i => COTES[i][0], (a, b) => a[0] - b[0])}
+    ${tableau("Par TRJ croisé", "Erreurs où deux sites, en face à face, rendent plus que la mise.", l.filter(x => x[TR]), x => TRJS.findIndex(c => x[TR] >= c[1] && x[TR] < c[2]), i => TRJS[i][0], (a, b) => a[0] - b[0])}`);
 }
 
 /* ------------------------------------------------------------------ etat, navigation */
