@@ -180,7 +180,7 @@ dialog button { margin-top:14px; background:var(--encre); color:var(--papier); p
   .barre { top:48px; }
   #page > .sites { top:86px; }
   .m { padding:8px 12px; grid-template-columns:38px minmax(0,1fr) auto; }
-  .reglages { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:0 12px 9px; }
+  .reglages { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:5px 12px 9px; margin-top:-5px; }
   .reglages > * { flex:none; }
   .reglages select { max-width:36vw; font-size:16px; padding:5px 6px; }
   #compet { font-size:16px; }
@@ -665,9 +665,9 @@ function remonter() {                                // haut des marches, juste 
 }
 $("#page").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-k]")) { e.preventDefault(); e.target.click(); } });
 $("#page").addEventListener("input", e => {
-  if (e.target.id === "p-q") { cherche = e.target.value; peindreMatch(); }
+  if (e.target.id === "p-q") { cherche = e.target.value; peindreMatch(); remonter(); }
   if (e.target.id === "p-per") { per = e.target.value; peindreMatch(); remonter(); }
-  if (e.target.id === "p-deux") { deux = e.target.checked; memo.noter("deux", deux); peindreMatch(); }
+  if (e.target.id === "p-deux") { deux = e.target.checked; memo.noter("deux", deux); peindreMatch(); remonter(); }
 });
 $("#b-sites").onclick = () => { $("#choix").innerHTML = SITES.map((s, i) => `<label><input type="checkbox" value="${i}" ${actifs.includes(i) ? "checked" : ""}> ${s}</label>`).join(""); $("#d-sites").showModal(); };
 $("#choix").addEventListener("change", () => { const l = [...document.querySelectorAll("#choix input:checked")].map(x => +x.value); if (l.length) { actifs = l; memo.noter("sites", l); peindre(); } });
