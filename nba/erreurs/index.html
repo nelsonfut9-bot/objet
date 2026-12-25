@@ -407,7 +407,9 @@ const EnLigne = {
   async match(id, v, us) {                           // les books americains sont dans un fichier a part, pris seulement si l'option est allumee
     await this.version();
     const [m, u] = await Promise.all([this.prendre("m-" + id), us ? this.prendre("u-" + id) : null]);
-    return m && us ? Object.assign(m, u || {us: {}, ut: [0, 0, 0]}) : m;
+    if (!m || !us) return m;
+    const x = u && liste && liste.matchs.find(x => x.id === id);
+    return Object.assign(m, u || {us: {}, ut: [0, 0, 0]}, x && x.ut ? {ut: x.ut} : {});
   }
 };
 const Cotes = SOURCE ? EnLigne : Direct;
