@@ -120,7 +120,8 @@ a { color:inherit; }
 .reglages .cherche { width:210px; font-size:14px; padding:6px 9px; flex:0 1 210px; }
 .reglages select { background:var(--bande); border:1px solid var(--trait); border-radius:4px; padding:6px 7px; font-size:14px; max-width:100%; }
 .reglages label { display:flex; gap:6px; align-items:center; font-size:14px; }
-.reglages input[type=checkbox] { accent-color:var(--vert); width:16px; height:16px; margin:0; }
+.reglages input[type=checkbox], .intro input { accent-color:var(--vert); width:16px; height:16px; margin:0; }
+.intro label { display:inline-flex; gap:7px; align-items:center; margin-bottom:10px; font-weight:600; font-size:14.5px; }
 
 /*<commun>*/
 /* une ligne = un pari ; une colonne = un site */
@@ -156,6 +157,19 @@ a { color:inherit; }
 .c.plus::after, .c.moins::after { right:max(1px, 50% - 28px); }
 .c.top.plus::after, .c.top.moins::after { right:max(5px, 50% - 25px); color:#1a1a10; }
 /*</commun>*/
+/* books americains, en option : trois colonnes de reperes puis ce que vaut la meilleure cote francaise face a eux */
+html[data-us] { --cote:clamp(46px, 4.2vw, 84px); --droite:calc(3*var(--cus) + var(--val)); }
+html[data-us] .l { grid-template-columns:minmax(0,1fr) repeat(var(--n),var(--cote)) var(--fin) repeat(3,var(--cus)) var(--val); }
+.cu { align-self:stretch; display:grid; place-items:center; background:var(--bande); font-size:14.5px; font-variation-settings:var(--serre); font-feature-settings:"tnum"; }
+.cu.rien { color:var(--trait); }
+html[data-us] .l > .f { margin-right:8px; }
+.v { text-align:right; font-size:13px; color:var(--gris); font-variation-settings:var(--serre); font-feature-settings:"tnum"; white-space:nowrap; }
+.v.bon { color:var(--vert); font-weight:720; font-size:14.5px; }
+.sites .su { align-self:stretch; display:flex; flex-direction:column; justify-content:flex-end; margin-bottom:-4px; padding:6px 0 4px; background:var(--bande); }
+.sites .su .ic { --t:22px; display:block; margin:0 auto 3px; }
+.sites .v { text-align:right; font-size:12.5px; font-weight:650; color:var(--encre); }
+.trjs .cu { font-size:12.5px; background:none; }
+.pari .v, .ecart .v { cursor:inherit; }
 .f { text-align:right; font-size:12.5px; color:var(--gris); font-variation-settings:var(--serre); font-feature-settings:"tnum"; white-space:nowrap; }
 .f.fort { color:var(--vert); font-weight:650; }
 .trjs { min-height:26px; color:var(--gris); font-size:12.5px; }
@@ -169,6 +183,7 @@ a { color:inherit; }
 .detail li span { color:var(--gris); overflow-wrap:anywhere; }
 .detail p { margin:9px 0 0; }
 .detail a { font-weight:600; text-underline-offset:3px; }
+.detail .bon { color:var(--vert); font-weight:680; }
 
 /* ---- ecarts du moment */
 .intro { padding:16px 14px 4px; }
@@ -204,7 +219,7 @@ dialog button { margin-top:14px; background:var(--encre); color:var(--papier); p
   #p-marches > .marche:not([data-g="*"]) > h2::before { content:""; position:absolute; left:3px; top:3px; width:8px; height:15px; background:radial-gradient(circle, var(--gris) 1.2px, transparent 1.5px) 0 0/4px 5px; opacity:0; }
   #p-marches > .marche > h2:hover::before { opacity:1; }
   .pari { position:relative; }
-  .pari .t::after { content:""; position:absolute; left:0; right:calc(var(--n)*var(--cote) + var(--fin) + 14px); bottom:0; height:6px; cursor:row-resize; }
+  .pari .t::after { content:""; position:absolute; left:0; right:calc(var(--n)*var(--cote) + var(--fin) + var(--droite,0px) + 14px); bottom:0; height:6px; cursor:row-resize; }
   .m::after { content:""; position:absolute; left:0; right:0; bottom:0; height:6px; cursor:row-resize; }
 }
 .glisse, .glisse * { user-select:none !important; }
@@ -250,6 +265,11 @@ dialog button { margin-top:14px; background:var(--encre); color:var(--papier); p
   .puces, .jour, .vues, .marche > h2, .detail, .ecart > a, .ecart .nom, .note { padding-left:12px; padding-right:12px; }
   .suite { margin-left:12px; }
   .l > .f { display:none; }
+  html[data-us] { --cote:52px; }
+  html[data-us] .l { grid-template-columns:minmax(0,1fr) var(--cote) repeat(3,40px) 47px; }
+  .cu { font-size:13px; } .v { font-size:12px; } .v.bon { font-size:13px; } .sites .v { font-size:11px; }
+  .sites .su { margin-bottom:0; padding-bottom:0; }
+  .c.un { font-weight:700; } .c.un small { display:block; height:15px; margin-top:-1px; line-height:15px; font-weight:400; color:var(--gris); } .c.un small .ic { --t:14px; padding:0; border-radius:3px; }
   .c { font-size:14.5px; } .c.top::before { inset:-6px 2px -5px; } .c.plus::after, .c.moins::after { right:0; } .c.top.plus::after, .c.top.moins::after { right:4px; }
   .pari .t { font-size:13.5px; padding-right:5px; }
   .sites span { font-size:11px; } .sites span small { font-size:10px; }
@@ -308,6 +328,7 @@ dialog button { margin-top:14px; background:var(--encre); color:var(--papier); p
     <h2>Sites comparés</h2>
     <p class="petit" style="margin:0 0 8px">La meilleure cote et le TRJ se calculent sur les sites cochés.</p>
     <div id="choix"></div>
+    <label style="margin-top:12px"><input type="checkbox" id="d-us" class="b-us"><span>Books US<br><span class="petit">Pinnacle, FanDuel et Kalshi, pour comparer</span></span></label>
     <button>Terminé</button>
   </form>
 </dialog>
@@ -336,6 +357,8 @@ let compet = "", sport = memo.lire("sport", ""), actifs = memo.lire("sites", [0,
 let cible = "";                                      // marche a montrer des l'ouverture du match
 const ORIGINE = {gauche: 0, cote: 0, ligne: 0, match: 0, ordre: {}};     // reglages de la souris (0 : comme d'origine)
 let espace = {...ORIGINE, ordre: {}, ...memo.lire("espace", {})}, geste = null;
+const BOOKS_US = ["Pinnacle", "FanDuel", "Kalshi"], DOMAINES_US = ["pinnacle.com", "fanduel.com", "kalshi.com"];
+let us = memo.lire("us", false);                     // option : montrer les books americains a cote des sites francais
 const deplies = new Set(), ouverts = new Set(), avant = new Map(), mouvements = new Map();
 if (!actifs.length) actifs = [0, 1, 2, 3, 4, 5];
 
@@ -472,7 +495,7 @@ const Direct = {
   ecarts() { return this.prendre("ecarts"); },
   erreurs(v) { return this.prendre("erreurs" + (v ? "?v=" + v : "")); },
   bilan() { return this.prendre("bilan"); },
-  match(id, v) { return this.prendre(`match?k=${id}${v ? "&v=" + v : ""}`); },
+  match(id, v, us) { return this.prendre(`match?k=${id}${v ? "&v=" + v : ""}${us ? "&us=1" : ""}`); },
   rythme: {liste: 10, match: 2.5, ecarts: 8}
 };
 const EnLigne = {
@@ -511,7 +534,11 @@ const EnLigne = {
   async ecarts() { await this.version(); return this.prendre("ecarts"); },
   async erreurs() { await this.version(); return this.prendre("erreurs"); },
   async bilan() { await this.version(); return this.prendre("bilan"); },
-  async match(id) { await this.version(); return this.prendre("m-" + id); }
+  async match(id, v, us) {                           // les books americains sont dans un fichier a part, pris seulement si l'option est allumee
+    await this.version();
+    const [m, u] = await Promise.all([this.prendre("m-" + id), us ? this.prendre("u-" + id) : null]);
+    return m && us ? Object.assign(m, u || {us: {}, ut: [0, 0, 0]}) : m;
+  }
 };
 const Cotes = SOURCE ? EnLigne : Direct;
 /*</commun>*/
@@ -543,7 +570,7 @@ function ligneMatch(m) {
     o = `<span class="o">${cases.join("")}</span>`;
   }
   const [b0, b1] = m.b || [], noms = m.dom && m.ext ? `<b>${ic(b0)}${esc(m.dom)}</b><b>${ic(b1)}${esc(m.ext)}</b>` : `<b>${esc(m.titre)}</b>`;
-  return `<a class="m${m.id === ident ? " ici" : ""}" href="#/m/${m.id}" draggable="false"><span class="h">${heure(m.debut)}${logoComp(m)}</span><span class="e">${noms}<small>${m.e ? `<em>${m.e} écart${m.e > 1 ? "s" : ""}</em>, ` : ""}${marchés(m.n)}${m.comp ? ", " + esc(m.comp) : ""}</small></span>${o}</a>`;
+  return `<a class="m${m.id === ident ? " ici" : ""}" href="#/m/${m.id}" draggable="false"><span class="h">${heure(m.debut)}${logoComp(m)}</span><span class="e">${noms}<small>${m.e ? `<em>${m.e} écart${m.e > 1 ? "s" : ""}</em>, ` : ""}${us && m.u ? `<em>${m.u} contre les US</em>, ` : ""}${marchés(m.n)}${m.comp ? ", " + esc(m.comp) : ""}</small></span>${o}</a>`;
 }
 function peindreListe() {
   if (!liste) return;
@@ -571,10 +598,46 @@ function peindreListe() {
   poser($("#liste"), out.join("") || `<p class="pas">${liste.matchs.length ? "Aucun match ne correspond. Efface la recherche ou choisis un autre sport." : "Les matchs arrivent : le moteur vient de démarrer, encore une minute."}</p>`);
 }
 
+/* ------------------------------------------------------------------ books americains : des reperes, on n'y joue pas.
+   u : [cote Pinnacle, FanDuel, Kalshi, prix juste, meilleure cote US du contraire, book du prix juste] */
+const SEUIL_US = 1.025, FORT_US = 1.1;               // TRJ d'une cote francaise contre le contraire chez un book US : bon ecart, tres bon ecart
+const etroit = () => innerWidth <= 640;
+const enPlus = (v, d) => (v < 0 ? "−" : "+") + pct(Math.abs(v), d ?? (Math.abs(v) < .1 ? 1 : 0));
+function juger(r, u) {
+  const c = mieux(r);
+  if (!u || !c) return null;
+  const t = u[4] ? 1 / (1 / c + 1 / u[4]) : 0, v = u[3] ? c / u[3] - 1 : null;
+  const h = Math.max(u[0], u[1], u[2]), pareil = h >= c / 1.05 ? u.indexOf(h) : -1;      // un book US paie autant du meme cote : ce n'est pas une erreur
+  return {c, t, v, pareil, bon: pareil < 0 && t >= SEUIL_US, note: t || (v === null ? 0 : 1 + v / 4)};
+}
+function casesUs(r, u) {
+  if (!us) return "";
+  const j = juger(r, u);
+  return BOOKS_US.map((_, i) => u && u[i] ? `<span class="cu">${cote(u[i])}</span>` : '<span class="cu rien">–</span>').join("") + `<span class="v${j && j.bon ? " bon" : ""}">${j && j.v !== null ? enPlus(j.v) : ""}</span>`;
+}
+function detailUs(r, u) {                            // ce que disent les books US de ce pari, en phrases
+  const j = juger(r, u);
+  if (!j) return "<p>Pinnacle, FanDuel et Kalshi ne proposent pas ce pari.</p>";
+  const chez = SITES[actifs.find(i => val(r, i) === j.c)];
+  let h = j.v === null ? `Les books US ne proposent qu'un côté de ce pari : pas de prix juste fiable.`
+    : `${u[0] || u[1] || u[2] ? "" : `Les books US ne proposent que le contraire${u[4] ? `, au mieux à ${cote(u[4])}` : ""}. `}Prix juste ${j.t ? "" : "estimé "}d'après ${BOOKS_US[u[5]]} : <b>${cote(u[3])}</b>. À ${cote(j.c)} chez ${chez}, la valeur est de <b${j.bon ? ' class="bon"' : ""}>${enPlus(j.v)}</b>.`;
+  if (j.t) h += ` TRJ contre les books US : <b>${pct(j.t)}</b>.`;
+  h += " " + (j.v !== null && j.v <= 0 ? "La cote française est en dessous de leur prix juste."
+    : j.pareil >= 0 ? `${BOOKS_US[j.pareil]} paie presque autant (${cote(u[j.pareil])}) : ce n'est pas une erreur du site français.`
+    : j.t > 1.25 ? "Écart énorme : vérifie d'abord que c'est bien le même pari." : j.bon ? `<span class="bon">${j.t >= FORT_US ? "Très bon" : "Bon"} écart</span> : au-dessus de ${j.t >= FORT_US ? "110" : "102,5"} %.`
+    : j.v === null ? "" : j.t ? "Un peu au-dessus de leur prix, mais trop peu pour un vrai écart." : "Ils ne cotent que ce côté : l'écart est moins sûr.");
+  return `<p>${h}</p>`;
+}
+const usDe = (id, r) => us && match && match.us && match.us[id] ? match.us[id][r[0]] : null;
+
 /* ------------------------------------------------------------------ une ligne de cotes */
 function cases(r, cle) {
   const m = mieux(r), n = nbSites(r);
   if (cle.startsWith("e|")) cle = cle.slice(2);
+  if (us && etroit()) {                              // telephone : la meilleure cote francaise seulement, pour laisser la place aux books US
+    const s = actifs.filter(i => m && val(r, i) === m);
+    return `<span class="c un${s.length ? "" : " rien"}">${s.length ? cote(m) + `<small>${icSite(s[0]) || SITES[s[0]].slice(0, 3)}</small>` : "–"}</span>`;
+  }
   return actifs.map(i => {
     const c = val(r, i);
     if (!c) return `<span class="c rien">–</span>`;
@@ -582,12 +645,12 @@ function cases(r, cle) {
     return `<span class="c${c === m && n > 1 ? " top" : ""}${v}">${cote(c)}</span>`;
   }).join("");
 }
-function lignePari(r, cle, fin = "", fort = false, extra = "") {
+function lignePari(r, cle, fin = "", fort = false, extra = "", u = null) {
   const o = ouverts.has(cle);
-  return `<div class="l pari" role="button" tabindex="0" aria-expanded="${o}" data-k="${esc(cle)}"><span class="t">${esc(r[0])}${extra}</span>${cases(r, cle)}<span class="f${fort ? " fort" : ""}">${fin}</span></div>`;
+  return `<div class="l pari" role="button" tabindex="0" aria-expanded="${o}" data-k="${esc(cle)}"><span class="t">${esc(r[0])}${extra}</span>${cases(r, cle)}<span class="f${fort ? " fort" : ""}">${fin}</span>${casesUs(r, u)}</div>`;
 }
 const lienSite = i => match && match.sites[i] && match.sites[i][2];
-function detail(r, lignes, complet, noms) {
+function detail(r, lignes, complet, noms, u) {
   const l = actifs.filter(i => val(r, i)).sort((a, b) => val(r, b) - val(r, a));
   let h = `<div class="detail"><ul>${l.map(i => `<li><b>${icSite(i)}${SITES[i]}</b><b>${cote(val(r, i))}</b><span>${nomChez(r, i, noms) ? "« " + esc(nomChez(r, i, noms)) + " »" : ""}</span>${lienSite(i) ? `<a href="${esc(lienSite(i))}" target="_blank" rel="noopener">Ouvrir</a>` : ""}</li>`).join("")}</ul>`;
   if (complet) {
@@ -595,7 +658,7 @@ function detail(r, lignes, complet, noms) {
     if (t) h += `<p>En prenant la meilleure cote partout, le TRJ est de <b>${pct(t)}</b>. Pour 100 € répartis, ${euros(100 * t)} reviennent quel que soit le résultat : ${lignes.map(x => {
       const m = mieux(x), i = actifs.find(i => val(x, i) === m); return `${euros(100 * t / m)} sur « ${esc(x[0])} » chez ${SITES[i]}`; }).join(", ")}.</p>`;
   }
-  return h + "</div>";
+  return h + (us ? detailUs(r, u) : "") + "</div>";
 }
 
 /* ------------------------------------------------------------------ page d'un match */
@@ -651,8 +714,9 @@ function htmlMarche(x) {
       const k = id + "|" + r[0], e = ecart(r), fort = e !== null && e >= .1 && avis(r, lignes.length === 1 ? lignes[0][1] : rows, c, J) > 0;
       const fin = lt && i === rows.length - 1 ? `TRJ ${pct(lt)}` : e !== null && e >= .03 ? "+" + pct(e, 0) : "";
       const petit = (fort ? ` <small>+${pct(e, 0)}</small>` : "") + (lt && i === rows.length - 1 ? ` <small class="tr">TRJ ${pct(lt)}</small>` : "");
-      return lignePari(r, k, fin, fort && !(lt && i === rows.length - 1), petit) + (ouverts.has(k) ? detail(r, rows, c, noms) : "");
-    }).join("") + (seul && !reste && rows.length <= 9 ? ligneTrj(rows) : "") + "</div>";
+      const u = usDe(id, r);
+      return lignePari(r, k, fin, fort && !(lt && i === rows.length - 1), petit, u) + (ouverts.has(k) ? detail(r, rows, c, noms, u) : "");
+    }).join("") + (seul && !reste && rows.length <= 9 ? ligneTrj(rows, id) : "") + "</div>";
   }
   if (reste > 0) h += `<button class="suite" data-plus="${esc(id)}">Voir ${lignes.length === 1 ? `les ${lignes[0][1].length} choix` : `les ${lignes.length} lignes`}</button>`;
   else if (deplies.has(id)) h += `<button class="suite" data-plus="${esc(id)}">Réduire</button>`;
@@ -675,21 +739,55 @@ function grosEcarts(g) {                             // les paris du match ou un
 const htmlEcarts = l => {
   const lignes = n => l.filter(x => n ? x[5] > 1 : x[5] === 1).map(([e, x, r, c, rows]) => {
     const k = "e|" + x[0] + "|" + r[0];
-    return `<div class="ecart"><div class="nom">${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}</div>${lignePari(r, k, "+" + pct(e, 0), e >= .1, ` <small>+${pct(e, 0)}</small>`)}${ouverts.has(k) ? detail(r, rows, c, x[7]) : ""}</div>`;
+    return `<div class="ecart"><div class="nom">${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}</div>${lignePari(r, k, "+" + pct(e, 0), e >= .1, ` <small>+${pct(e, 0)}</small>`, usDe(x[0], r))}${ouverts.has(k) ? detail(r, rows, c, x[7], usDe(x[0], r)) : ""}</div>`;
   }).join(""), un = lignes(false);
   return `<h2>Plus gros écarts du match</h2><p class="petit note">Ce que la meilleure cote paie de plus que la deuxième, sans les écarts dus seulement à la marge des sites. Une règle différente peut aussi expliquer un gros écart : touche la ligne pour voir le nom du pari sur chaque site.</p>${lignes(true)}`
     + (un ? `<h2>Un seul avis en face</h2><p class="petit note">Ici, les autres sites affichent les cotes d'un même fournisseur. On ne sait donc pas qui a raison.</p>${un}` : "");
 };
-const ligneTrj = rows => `<div class="l trjs"><span>TRJ de chaque site</span>${actifs.map(i => { const t = trj(rows, i); return `<span class="c">${t ? (t * 100).toFixed(1).replace(".", ",") : ""}</span>`; }).join("")}<span class="f"></span></div>`;
-const enteteSites = sites => `<div class="l sites"><span></span>${actifs.map((i, n) =>
+function contreUs(g) {                               // les paris du match ou un site francais s'approche le plus du prix des books US, ou le depasse
+  const l = [], vus = new Set();
+  if (!match.us) return l;
+  for (const x of g) {
+    const u = match.us[x[0]];
+    if (!u) continue;
+    for (const [c, rows] of x[6]) for (const r of rows) {
+      const j = juger(r, u[r[0]]), s = r.slice(1).filter(y => typeof y === "number").join();
+      if (!j || j.v === null || j.c < 1.1 || j.pareil >= 0 && j.note < 1 || vus.has(s)) continue;
+      vus.add(s);
+      l.push([j, x, r, c, rows, u[r[0]]]);
+    }
+  }
+  return l.sort((a, b) => b[0].bon - a[0].bon || b[0].note - a[0].note).slice(0, 40);
+}
+const htmlContreUs = l => {
+  const bons = l.filter(x => x[0].bon), lignes = l => l.map(([j, x, r, c, rows, u]) => {
+    const k = "e|" + x[0] + "|" + r[0];
+    return `<div class="ecart"><div class="nom">${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}</div>${lignePari(r, k, j.t ? "TRJ " + pct(j.t) : "", false, "", u)}${ouverts.has(k) ? detail(r, rows, c, x[7], u) : ""}</div>`;
+  }).join("");
+  return `<h2>Au-dessus des books US</h2><p class="petit note">La meilleure cote française contre le prix de Pinnacle, FanDuel et Kalshi. En vert, les bons écarts : TRJ d'au moins 102,5 % contre eux.</p>${lignes(bons) || '<p class="pas">Aucune cote française ne dépasse assez leur prix sur ce match.</p>'}`
+    + (l.length > bons.length ? `<h2>Les plus proches</h2>${lignes(l.slice(bons.length, bons.length + 20))}` : "");
+};
+function ligneTrj(rows, id) {
+  const pourcent = t => t ? (t * 100).toFixed(1).replace(".", ",") : "";
+  if (us && etroit()) return "";
+  const l = rows.map(r => usDe(id, r)), eux = i => l.every(u => u && u[i]) ? 1 / l.reduce((s, u) => s + 1 / u[i], 0) : 0;
+  return `<div class="l trjs"><span>TRJ de chaque site</span>${actifs.map(i => `<span class="c">${pourcent(trj(rows, i))}</span>`).join("")}<span class="f"></span>${us ? BOOKS_US.map((_, i) => `<span class="cu">${pourcent(eux(i))}</span>`).join("") + "<span></span>" : ""}</div>`;
+}
+const enteteUs = ages => us ? BOOKS_US.map((n, i) => `<span class="su" data-u="${i}" title="Repère de prix : ${n} n'a pas d'agrément en France${n === "Kalshi" ? " (cotes frais compris)" : ""}">${ic(DOMAINES_US[i])}${n}${ages ? "<small></small>" : ""}</span>`).join("")
+  + `<span class="v" title="Ce que vaut la meilleure cote française d'après le prix juste des books US. En vert : TRJ d'au moins 102,5 % contre eux">valeur</span>` : "";
+const enteteSites = sites => `<div class="l sites"><span></span>${us && etroit() ? `<span title="Meilleure cote française">France${sites ? "<small>au mieux</small>" : ""}</span>` : actifs.map((i, n) =>
   `<span class="s" data-c="${i}" title="Glisser pour déplacer la colonne ${SITES[i]}"><i class="bord" data-b="${n}" title="Tirer pour élargir ou serrer les colonnes (double-clic : largeur d'origine)"></i>${icSite(i)}${SITES[i]}${sites ? "<small></small>" : ""}</span>`
-).join("")}<span class="f" title="Ce que la meilleure cote paie de plus que la deuxième">${sites ? "écart" : ""}</span></div>`;
+).join("")}<span class="f" title="Ce que la meilleure cote paie de plus que la deuxième">${sites ? "écart" : ""}</span>${enteteUs(sites)}</div>`;
 function peindreSites(el, sites) {                   // l'age change chaque seconde : seul lui est reecrit, pour ne pas deranger la souris
   if (!el) return;
   poser(el, enteteSites(sites));
   el.querySelectorAll(".s").forEach(e => {
     const s = sites[e.dataset.c], h = !s || !s[0] ? "absent" : s[0] === 2 && !SOURCE ? '<i class="point direct"></i>direct' : age(maintenant() - s[1]), z = e.querySelector("small");
     if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
+  });
+  el.querySelectorAll(".su").forEach(e => {
+    const t = match && match.ut && match.ut[e.dataset.u], h = t ? age(maintenant() - t) : match && match.ut ? "absent" : "…", z = e.querySelector("small");
+    if (z.dataset.h !== h) { z.dataset.h = h; z.textContent = h; }
   });
 }
 
@@ -699,8 +797,10 @@ function peindreMatch() {
   if (!$("#p-tete")) {
     html.delete(p);
     p.innerHTML = `<div class="match" id="p-tete"></div><div class="barre"><div class="puces" id="p-fam"></div><div class="reglages"><select id="p-per" aria-label="Période"></select><input class="cherche" id="p-q" type="search" placeholder="Chercher" aria-label="Chercher un joueur ou un marché">
-      <label title="Seulement les paris proposés par au moins deux sites"><input type="checkbox" id="p-deux"> <span>2 sites<span class="court"> ou plus</span></span></label></div><div id="p-sites"></div></div><div id="p-marches"></div>`;
+      <label title="Seulement les paris proposés par au moins deux sites"><input type="checkbox" id="p-deux"> <span>2 sites<span class="court"> ou plus</span></span></label>
+      <label title="Montrer Pinnacle, FanDuel et Kalshi pour savoir si un écart est bon"><input type="checkbox" class="b-us"> <span>Books US</span></label></div><div id="p-sites"></div></div><div id="p-marches"></div>`;
     $("#p-deux").checked = deux;
+    p.querySelector(".b-us").checked = us;
     $("#p-q").value = cherche;
   }
   const g = match.g, m = match, x0 = fiche(match), [b0, b1] = x0.b || [];
@@ -708,10 +808,11 @@ function peindreMatch() {
   if (but) { famille = but[1]; per = groupePer(but[5]); cherche = ""; $("#p-q").value = ""; deux = false; $("#p-deux").checked = false; deplies.add(but[0]); }
   poser($("#p-tete"), `<a class="retour" href="#/">Tous les matchs</a><h1>${m.dom && m.ext ? `${ic(b0, "", true)}${esc(m.dom)}&nbsp;<i class="et">–</i> ${ic(b1, "", true)}${esc(m.ext)}` : esc(m.titre)}</h1>
     <div class="petit">${logoComp(x0)}${x0.comp ? esc(nomComp(x0)) + ", " : ""}${jour(m.debut).toLowerCase()} à ${heure(m.debut)} (${dans(m.debut)}). ${marchés(m.n)}${m.c ? `, dont ${m.c.toLocaleString("fr-FR")} paris présents chez plusieurs sites` : ""}.${SOURCE ? ` Cotes vérifiées à ${heure(Math.max(m.t, (liste.matchs.find(x => x.id === m.id) || {}).r || 0))}.` : ""}</div>${(m.ec || []).filter(x => actifs.includes(x[6])).slice(0, 4).map(x =>
-      `<button class="repere" data-g="${esc(x[8])}"><b>${cote(val(x[5], x[6]))}</b>${icSite(x[6])} ${SITES[x[6]]} : ${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}, ${esc(x[5][0])}${x[1] > 0 ? ` (valeur +${pct(x[1], 0)})` : ""}</button>`).join("")}`);
+      `<button class="repere" data-g="${esc(x[8])}"><b>${cote(val(x[5], x[6]))}</b>${icSite(x[6])} ${SITES[x[6]]} : ${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}, ${esc(x[5][0])}${x[1] > 0 ? ` (valeur +${pct(x[1], 0)})` : ""}${direUs(x[5], x[9])}</button>`).join("")}`);
   const gros = grosEcarts(g);
   const fams = FAMILLES.map((n, i) => [n, i, i ? g.filter(x => x[1] === i).length : g.filter(x => x[2]).length]).filter(x => x[2]);
   if (gros.length) fams.splice(1, 0, ["Plus gros écarts", -1, gros.length]);
+  if (us && match.us && Object.keys(match.us).length) fams.splice(1, 0, ["Contre les US", -2, 1]);
   if (!fams.some(x => x[1] === famille)) famille = fams.length ? fams[0][1] : 0;
   poser($("#p-fam"), fams.map(([n, i]) => `<button data-f="${i}" class="${i === famille && !cherche ? "on" : ""}">${n}</button>`).join(""));
   const pers = famille < 0 ? [] : [...new Set(g.filter(x => famille ? x[1] === famille : x[2]).map(x => groupePer(x[5])))].sort((a, b) => debutPer(a) - debutPer(b) || a.localeCompare(b));
@@ -723,10 +824,10 @@ function peindreMatch() {
   // chaque marche garde sa place : seuls ceux qui ont change sont redessines
   const z = $("#p-marches");
   if (famille < 0 && !cherche) {
-    html.set(z, "ecarts");
+    html.set(z, "ecarts" + famille);
     let s = z.querySelector(":scope > .marche[data-g='*']");
     if (!s) { s = Object.assign(document.createElement("section"), {className: "marche"}); s.dataset.g = "*"; z.replaceChildren(s); }
-    poser(s, htmlEcarts(gros));
+    poser(s, famille === -2 ? htmlContreUs(contreUs(g)) : htmlEcarts(gros));
     return;
   }
   const l = choisir(g);
@@ -743,6 +844,10 @@ function peindreMatch() {
     const e = [...z.children].find(x => x.dataset.g === but[0]);
     if (e) { const b = $(".barre").getBoundingClientRect().height + (innerWidth < 1000 ? 50 : 0), s = innerWidth < 1000 ? document.scrollingElement : $("#page"); s.scrollTop += e.getBoundingClientRect().top - (innerWidth < 1000 ? 0 : 52) - b; }
   }
+}
+function direUs(r, u) {                              // en deux mots, pour les erreurs signalees en haut du match
+  const j = us && juger(r, u);
+  return !j ? "" : j.bon ? ", bon contre les books US" : j.pareil >= 0 ? `, mais ${BOOKS_US[j.pareil]} paie ${cote(u[j.pareil])}` : j.v !== null ? `, ${enPlus(j.v)} contre les books US` : "";
 }
 function noterMouvements(neuf) {                     // fleches sur les cotes qui viennent de bouger
   if (match && match.id === neuf.id) for (const x of neuf.g) for (const [, rows] of x[6]) for (const r of rows) {
@@ -763,12 +868,19 @@ function peindreEcarts() {
   const nom = (titre, sous) => `<div class="nom">${esc(titre)}${sous ? `, ${esc(sous)}` : ""}</div>`;
   const ec = ecarts.ec.filter(x => bon(x[0]) && actifs.includes(x[6]) && mieux(x[5]) === val(x[5], x[6]));
   const t = ecarts.trj.filter(x => bon(x[0])).map(x => [trj(x[4]), x]).filter(x => x[0] >= .93).sort((a, b) => b[0] - a[0]).slice(0, 60);
-  let h = `<div class="intro"><h1>Écarts du moment</h1><p>Les cotes qui dépassent nettement celles des autres sites, contrôlées par le moteur, puis les meilleurs TRJ en jouant chaque issue là où elle paie le plus.${sport ? ` Sport affiché : ${esc(dire(sport))}.` : ""}</p></div>${enteteSites(null)}`;
-  h += `<section class="marche"><h2>Cotes au-dessus des autres <small>${ec.length || ""}</small></h2>` + (ec.map(([i, v, seul, titre, sous, r, s, d, g]) => `<div class="ecart">${tete(par[i], g, v > 0 ? `valeur +${pct(v, 0)}` : "")}${nom(titre, sous)}
-    <div class="l"><span class="t"><b>${esc(r[0])}</b>${seul ? '<br><span class="petit">un seul avis en face</span>' : ""}</span>${cases(r, "e" + i + titre + r[0])}<span class="f">depuis ${age(maintenant() - d)}</span></div></div>`).join("")
+  let h = `<div class="intro"><h1>Écarts du moment</h1><p>Les cotes qui dépassent nettement celles des autres sites, contrôlées par le moteur, puis les meilleurs TRJ en jouant chaque issue là où elle paie le plus.${sport ? ` Sport affiché : ${esc(dire(sport))}.` : ""}</p>
+    <label title="Montrer Pinnacle, FanDuel et Kalshi pour savoir si un écart est bon"><input type="checkbox" class="b-us"${us ? " checked" : ""}> Comparer aux books US</label></div>${enteteSites(null)}`;
+  if (us) {
+    const b = (ecarts.us || []).filter(x => bon(x[0])).map(x => [juger(x[4], x[5]), x]).filter(([j]) => j && (j.bon || j.pareil < 0 && (j.t ? j.t >= 1 : j.v >= .1))).sort((a, b) => b[0].bon - a[0].bon || b[0].note - a[0].note).slice(0, 60);
+    h += `<section class="marche"><h2>Au-dessus des books US <small>${b.filter(x => x[0].bon).length || ""}</small></h2><p class="petit note">Un site français paie plus que le prix de Pinnacle, FanDuel ou Kalshi. En vert, les bons écarts : TRJ d'au moins 102,5 % contre eux.</p>`
+      + (b.map(([j, [i, , titre, sous, r, u, g]]) => `<div class="ecart">${tete(par[i], g, j.t ? "TRJ " + pct(j.t) : "")}${nom(titre, sous)}
+    <div class="l"><span class="t"><b>${esc(r[0])}</b>${j.t > 1.25 ? '<br><span class="petit">écart énorme : vérifie que c\'est le même pari</span>' : j.t ? "" : '<br><span class="petit">prix juste estimé, les US ne cotent que ce côté</span>'}</span>${cases(r, "u" + i + titre + r[0])}<span class="f"></span>${casesUs(r, u)}</div></div>`).join("") || `<p class="pas">Aucune cote française au-dessus de leur prix en ce moment.</p>`) + "</section>";
+  }
+  h += `<section class="marche"><h2>Cotes au-dessus des autres <small>${ec.length || ""}</small></h2>` + (ec.map(([i, v, seul, titre, sous, r, s, d, g, u]) => `<div class="ecart">${tete(par[i], g, v > 0 ? `valeur +${pct(v, 0)}` : "")}${nom(titre, sous)}
+    <div class="l"><span class="t"><b>${esc(r[0])}</b>${seul ? '<br><span class="petit">un seul avis en face</span>' : ""}</span>${cases(r, "e" + i + titre + r[0])}<span class="f">depuis ${age(maintenant() - d)}</span>${casesUs(r, u)}</div></div>`).join("")
     || `<p class="pas">Aucune cote nettement au-dessus des autres en ce moment.</p>`) + "</section>";
-  h += `<section class="marche"><h2>Meilleurs TRJ croisés</h2>` + (t.map(([v, [i, , titre, sous, rows, g]]) => `<div class="ecart">${tete(par[i], g, "TRJ " + pct(v))}${nom(titre, sous)}
-    ${rows.map(r => `<div class="l"><span class="t">${esc(r[0])}</span>${cases(r, "t" + i + titre + r[0])}<span class="f"></span></div>`).join("")}</div>`).join("") || `<p class="pas">Aucun TRJ croisé au-dessus de 93 % en ce moment.</p>`) + "</section>";
+  h += `<section class="marche"><h2>Meilleurs TRJ croisés</h2>` + (t.map(([v, [i, , titre, sous, rows, g, eux]]) => `<div class="ecart">${tete(par[i], g, "TRJ " + pct(v))}${nom(titre, sous)}
+    ${rows.map((r, n) => `<div class="l"><span class="t">${esc(r[0])}</span>${cases(r, "t" + i + titre + r[0])}<span class="f"></span>${casesUs(r, eux && eux[n])}</div>`).join("")}</div>`).join("") || `<p class="pas">Aucun TRJ croisé au-dessus de 93 % en ce moment.</p>`) + "</section>";
   poser(p, h);
 }
 
@@ -782,8 +894,9 @@ function peindreEtat() {
 function peindre() { if (!geste) repeindre(); }        // un glissement en cours : l'affichage attend qu'on relache
 function repeindre() {
   document.body.dataset.vue = vue;
-  document.documentElement.style.setProperty("--n", actifs.length);
-  document.documentElement.style.setProperty("--fin", innerWidth > 640 ? "74px" : "0px");
+  document.documentElement.toggleAttribute("data-us", us);
+  document.documentElement.style.setProperty("--n", us && etroit() ? 1 : actifs.length);
+  document.documentElement.style.setProperty("--fin", etroit() ? "0px" : us ? borne(innerWidth * .055, 66, 82) + "px" : "74px");
   poserEspaces();
   document.querySelectorAll(".vues a").forEach(a => a.classList.toggle("on", a.dataset.v === vue));
   peindreEtat();
@@ -816,7 +929,7 @@ async function tourner() {
   try {
     if (t >= prochain.liste) { const l = await Cotes.liste(); if (l) liste = l; prochain.liste = maintenant() + Cotes.rythme.liste; }
     if (vue === "match" && t >= prochain.match) {
-      const id = ident, r = await Cotes.match(id, match && match.id === id ? match.v : null);
+      const id = ident, r = await Cotes.match(id, match && match.id === id && (!us || match.us) ? match.v : null, us);
       if (id === ident) {
         if (r === null) { if (!match) panne = "Ce match n'est plus suivi : il a commencé ou les sites l'ont retiré."; }
         else if (r.g) { noterMouvements(r); match = r; } else Object.assign(match, r);
@@ -842,7 +955,10 @@ const defilant = e => innerWidth < 1000 ? document.scrollingElement : e.closest(
 function poserEspaces() {                            // les reglages gardes, limites a la place disponible
   const st = document.documentElement.style, mettre = (n, v) => v ? st.setProperty(n, v + "px") : st.removeProperty(n);
   mettre("--gauche", innerWidth >= 1000 && espace.gauche && borne(espace.gauche, 290, innerWidth - 600));
-  mettre("--cote", innerWidth > 640 && espace.cote && borne(espace.cote, 44, ($("#page").clientWidth - 232) / actifs.length));
+  const cus = borne(innerWidth * .04, 48, 64), val = borne(innerWidth * .045, 50, 64);
+  mettre("--cus", us && innerWidth > 640 && cus);
+  mettre("--val", us && innerWidth > 640 && val);
+  mettre("--cote", innerWidth > 640 && espace.cote && borne(espace.cote, 44, ($("#page").clientWidth - 232 - (us ? 3 * cus + val + 8 : 0)) / actifs.length));
   mettre("--ligne", innerWidth > 640 && espace.ligne && borne(espace.ligne, 24, 90));
   mettre("--mh", innerWidth > 640 && espace.match && borne(espace.match, 1, 30));
   $("#b-origine").hidden = !derange();
@@ -1018,8 +1134,18 @@ $("#page").addEventListener("input", e => {
   if (e.target.id === "p-q") { cherche = e.target.value; peindreMatch(); remonter(); }
   if (e.target.id === "p-per") { per = e.target.value; peindreMatch(); remonter(); }
   if (e.target.id === "p-deux") { deux = e.target.checked; memo.noter("deux", deux); peindreMatch(); remonter(); }
+  if (e.target.classList.contains("b-us")) montrerUs(e.target.checked);
 });
-$("#b-sites").onclick = () => { $("#choix").innerHTML = [...actifs, ...SITES.keys()].filter((i, n, l) => l.indexOf(i) === n).map(i => `<label><input type="checkbox" value="${i}" ${actifs.includes(i) ? "checked" : ""}>${icSite(i)}${SITES[i]}</label>`).join(""); $("#d-sites").showModal(); };
+function montrerUs(o) {
+  us = o; memo.noter("us", us);
+  if (famille === -2 && !us) famille = 0;
+  document.querySelectorAll(".b-us").forEach(b => { b.checked = us; });
+  if (us && vue === "match" && match && !match.us) prochain.match = 0;
+  peindre();
+  tourner();
+}
+$("#d-us").onchange = e => montrerUs(e.target.checked);
+$("#b-sites").onclick = () => { $("#d-us").checked = us; $("#choix").innerHTML = [...actifs, ...SITES.keys()].filter((i, n, l) => l.indexOf(i) === n).map(i => `<label><input type="checkbox" value="${i}" ${actifs.includes(i) ? "checked" : ""}>${icSite(i)}${SITES[i]}</label>`).join(""); $("#d-sites").showModal(); };
 $("#choix").addEventListener("change", () => { const l = [...document.querySelectorAll("#choix input:checked")].map(x => +x.value); if (l.length) { actifs = l; memo.noter("sites", l); peindre(); } });
 /*<commun>*/
 const sombre = () => { const t = document.documentElement.dataset.theme; return t ? t === "sombre" : matchMedia("(prefers-color-scheme: dark)").matches; };
