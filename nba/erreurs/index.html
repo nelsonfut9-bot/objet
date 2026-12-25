@@ -270,7 +270,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
           <input class="cherche" id="q" type="search" placeholder="Équipe, joueur, pari" aria-label="Chercher une erreur">
           <select id="f-site" aria-label="Site"></select>
           <select id="f-valeur" aria-label="Valeur minimale"><option value="0">Toutes les valeurs</option><option value="0.1">+10 % et plus</option><option value="0.2">+20 % et plus</option><option value="0.3">+30 % et plus</option></select>
-          <label title="Un seul avis en face, ou écart que le prix juste n'explique pas : à regarder avec prudence"><input type="checkbox" id="f-doute"> <span id="t-doute">Avec les incertaines</span></label>
+          <label title="Un seul avis en face, écart que le prix juste n'explique pas, ou petite erreur NBA (96 à 102,5 % de TRJ) : à regarder avec prudence"><input type="checkbox" id="f-doute"> <span id="t-doute">Avec les incertaines et les petites</span></label>
         </div>
         <div class="colle" id="colonnes"></div>
         <div id="fil"></div>
@@ -473,7 +473,7 @@ function grouper(l) {                                // plusieurs marches faux e
 }
 function choisies() {
   const q = plat(filtre.q).split(/\s+/).filter(Boolean);
-  return fil.filter(f => dansCanal(f, canal) && (filtre.doute || solide(f)) && (filtre.site < 0 || chez(f, filtre.site)) && force(f) >= filtre.valeur
+  return fil.filter(f => dansCanal(f, canal) && (filtre.doute || solide(f)) && (filtre.site < 0 || chez(f, filtre.site)) && (!filtre.valeur || force(f) >= filtre.valeur)
     && q.every(x => plat(`${rencontre(f)} ${f.p} ${libelle(f)} ${f.comp} ${SITES[f.i]} ${mid(f) ? SITES[f.i2] + " middle" : ""}`).includes(x)));
 }
 const milieu = l => l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : null;
@@ -517,7 +517,7 @@ function ligneErreur({f, lies}) {
   const bas = c ? (vives[f.id] || f.ve ? `depuis ${age(maintenant() - vueA(f))}` : "à revérifier") : f.du ? `tenue ${duree(f.du)}` : f.st <= maintenant() && !r ? "match commencé" : "";
   const face = f.ty === "trj" && f.fa ? `<span class="m">En face : ${f.fa.map(([l, i, o]) => `${esc(l)} à ${cote(o)} chez ${SITES[i] || "un autre site"}`).join(", ")}</span>` : mid(f) ? `<span class="m">S'il finit ${f.z}, les deux paris passent</span>` : "";
   return `<span class="h${f.t > vuAvant && solide(f) ? " neuve" : ""}">${heure(vueA(f))}${canal && canal !== "autres" ? logoComp({...f, sport: f.s}) : signe(f.c === "nba" ? "NBA" : f.s)}</span>
-    <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))}\u00a0: <b>${esc(f.p)}</b>${mid(f) ? "<i>middle</i>" : ""}${f.n ? `<i>${f.n === 1 ? "un seul avis" : "écartée"}</i>` : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
+    <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))}\u00a0: <b>${esc(f.p)}</b>${mid(f) ? "<i>middle</i>" : ""}${f.n ? `<i>${f.n === 1 ? "un seul avis" : f.n === 3 ? "petite" : "écartée"}</i>` : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
     <span class="m">${ic(b0)}${f.dom && f.ext ? `${esc(f.dom)} – ${ic(b1)}${esc(f.ext)}` : esc(rencontre(f))}, ${quand(f.st)}</span>${face}</span>
     <span class="cotes">${cellules(f)}</span>
     <span class="v">${r ? `<b class="${r[1]}">${r[0]}</b>` : `<b>${titre}</b>`}<small>${bas}</small></span>`;
@@ -673,7 +673,7 @@ function tableau(titre, note, l, cle, nom, ordre) {
   return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table><thead><tr><th></th><th>Erreurs</th><th>Valeur moyenne</th><th>Durée médiane</th><th>Valeur au coup d'envoi</th><th>Réglées</th><th>Gagnées</th><th>Gain</th></tr></thead><tbody>${li.join("")}</tbody></table></div>`;
 }
 const DUREES = [["Moins de 2 min", 0, 120], ["2 à 10 min", 120, 600], ["10 à 30 min", 600, 1800], ["30 min à 2 h", 1800, 7200], ["Plus de 2 h", 7200, 1e12]];
-const TRJS = [["100 à 102,5 %", 0, 1.025], ["102,5 à 105 %", 1.025, 1.05], ["105 à 110 %", 1.05, 1.1], ["110 % et plus", 1.1, 99]];
+const TRJS = [["Moins de 100 %", 0, 1], ["100 à 102,5 %", 1, 1.025], ["102,5 à 105 %", 1.025, 1.05], ["105 à 110 %", 1.05, 1.1], ["110 % et plus", 1.1, 99]];
 const COTES = [["Moins de 2", 0, 2], ["2 à 3", 2, 3], ["3 à 5", 3, 5], ["5 à 10", 5, 10], ["10 et plus", 10, 1e9]];
 function gains(l) {                                  // cumul, une unite sur chaque erreur reglee
   const r = l.filter(regle);
@@ -694,7 +694,7 @@ function peindreBilan() {
   if (!bilan) { poser(z, `<p class="pas">Chargement du bilan…</p>`); return; }
   const tout = bilan.l.filter(x => dansCanal({c: x[CA]}, canal) && (filtre.doute || !x[GE]) && (!periode || x[T] > maintenant() - periode * 86400)), l = tout.filter(x => x[TY] !== "mid"), mids = bilanMiddles(tout.filter(x => x[TY] === "mid")), m = mesures(l), fin = l.filter(x => x[DU] !== null);
   const choix = `<div class="filtres" style="padding:0"><select id="f-periode" aria-label="Période">${[[0, "Depuis le début"], [7, "7 derniers jours"], [30, "30 derniers jours"]].map(([v, n]) => `<option value="${v}"${v === periode ? " selected" : ""}>${n}</option>`).join("")}</select>
-    <label title="Un seul avis en face, ou écart que le prix juste n'explique pas"><input type="checkbox" id="f-doute2"${filtre.doute ? " checked" : ""}> Avec les incertaines</label></div>`;
+    <label title="Un seul avis en face, écart que le prix juste n'explique pas, ou petite erreur NBA (96 à 102,5 % de TRJ)"><input type="checkbox" id="f-doute2"${filtre.doute ? " checked" : ""}> Avec les incertaines et les petites</label></div>`;
   if (!l.length) { poser(z, choix + `<p class="pas" style="padding-left:0">Aucune erreur pour l'instant dans ce sport.</p>${mids}`); return; }
   const corr = fin.filter(x => x[FI] === "c" || x[FI] === "f").length, phrases = [
     `<b>${m.n} erreur${m.n > 1 ? "s" : ""}</b> depuis le ${paris(l[0][T]).j}${paris(l[0][T]).j === 1 ? "er" : ""} ${MOIS[paris(l[0][T]).m]}.`,
@@ -727,7 +727,7 @@ function peindre() {
   $("#z-fil").hidden = vue !== "fil"; $("#z-bilan").hidden = vue !== "bilan";
   if (vue === "bilan") { peindreBilan(); return; }
   const n = fil.filter(f => dansCanal(f, canal) && !solide(f) && !f.gr).length;
-  poser($("#t-doute"), `Avec les incertaines${n ? ` (${n})` : ""}`);
+  poser($("#t-doute"), `Avec les incertaines et les petites${n ? ` (${n})` : ""}`);
   poser($("#colonnes"), `<div class="l sites"><span></span>${COLONNES.map(i => `<span class="s">${icSite(i)}${SITES[i]}</span>`).join("")}<span class="f">valeur</span></div>`);
   const sites = [...new Set(fil.filter(f => dansCanal(f, canal)).flatMap(f => mid(f) ? [f.i, f.i2] : f.i))].sort((a, b) => a - b);
   if (filtre.site >= 0 && !sites.includes(filtre.site)) filtre.site = -1;
