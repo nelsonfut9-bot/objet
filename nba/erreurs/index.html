@@ -365,7 +365,7 @@ const Direct = {
   ecarts() { return this.prendre("ecarts"); },
   erreurs(v) { return this.prendre("erreurs" + (v ? "?v=" + v : "")); },
   bilan() { return this.prendre("bilan"); },
-  match(id, v) { return this.prendre(`match?k=${id}${v ? "&v=" + v : ""}`); },
+  match(id, v, us) { return this.prendre(`match?k=${id}${v ? "&v=" + v : ""}${us ? "&us=1" : ""}`); },
   rythme: {liste: 10, match: 2.5, ecarts: 8}
 };
 const EnLigne = {
@@ -404,7 +404,11 @@ const EnLigne = {
   async ecarts() { await this.version(); return this.prendre("ecarts"); },
   async erreurs() { await this.version(); return this.prendre("erreurs"); },
   async bilan() { await this.version(); return this.prendre("bilan"); },
-  async match(id) { await this.version(); return this.prendre("m-" + id); }
+  async match(id, v, us) {                           // les books americains sont dans un fichier a part, pris seulement si l'option est allumee
+    await this.version();
+    const [m, u] = await Promise.all([this.prendre("m-" + id), us ? this.prendre("u-" + id) : null]);
+    return m && us ? Object.assign(m, u || {us: {}, ut: [0, 0, 0]}) : m;
+  }
 };
 const Cotes = SOURCE ? EnLigne : Direct;
 
