@@ -455,7 +455,9 @@ let vus = memo.lire("err_vus", null), vuAvant = 0, tVu = 0;
 const cours = f => !f.fin && f.st > maintenant() && (!f.ve || f.cours);
 const solide = f => !f.n;
 const vueA = f => cours(f) && f.re || f.t;           // reperee, ou revenue apres une absence
-const force = f => f.ty === "trj" ? (f.trj || 1) - 1 : (vives[f.id] && vives[f.id].v) ?? f.v ?? 0;
+const mid = f => f.ty === "mid";                     // deux paris chez deux sites : i et k pour « plus », i2 et k2 pour « moins »
+const chez = (f, i) => i === f.i || i === f.i2;
+const force = f => f.ty === "trj" || mid(f) && f.v === undefined ? (f.trj || 1) - 1 : (vives[f.id] && vives[f.id].v) ?? f.v ?? 0;
 const dansCanal = (f, c) => !c || f.c === c;
 const libelle = f => `${f.mt}${f.mu ? ` (${f.mu})` : ""}`;
 const rencontre = f => f.dom && f.ext ? `${f.dom} – ${f.ext}` : f.ev || f.comp;
@@ -471,8 +473,8 @@ function grouper(l) {                                // plusieurs marches faux e
 }
 function choisies() {
   const q = plat(filtre.q).split(/\s+/).filter(Boolean);
-  return fil.filter(f => dansCanal(f, canal) && (filtre.doute || solide(f)) && (filtre.site < 0 || f.i === filtre.site) && force(f) >= filtre.valeur
-    && q.every(x => plat(`${rencontre(f)} ${f.p} ${libelle(f)} ${f.comp} ${SITES[f.i]}`).includes(x)));
+  return fil.filter(f => dansCanal(f, canal) && (filtre.doute || solide(f)) && (filtre.site < 0 || chez(f, filtre.site)) && force(f) >= filtre.valeur
+    && q.every(x => plat(`${rencontre(f)} ${f.p} ${libelle(f)} ${f.comp} ${SITES[f.i]} ${mid(f) ? SITES[f.i2] + " middle" : ""}`).includes(x)));
 }
 const milieu = l => l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : null;
 const signePct = (x, d = 0) => (x > 0 ? "+" : x < 0 ? "−" : "") + pct(Math.abs(x), d);
@@ -493,7 +495,7 @@ function peindreCanaux() {
   for (const [c] of [[""], ...CANAUX]) {
     const l = grouper(fil.filter(f => solide(f) && dansCanal(f, c))), n = l.filter(x => cours(x.f)).length, der = l.length && l.reduce((a, b) => b.f.t > a.f.t ? b : a).f, neuf = nonLues(c);
     const h = `<a class="canal${c === canal ? " on" : ""}${der ? "" : " vide"}" href="#/${c}${vue === "bilan" ? (c ? "/" : "") + "bilan" : ""}"${c === canal ? ' aria-current="true"' : ""}>${signeCanal(c)}<span><b>${esc(nomCanal(c))}${n ? `<i class="nb">${n}</i>` : ""}</b><small>${n ? `<em>${n} en cours</em>, ` : ""}${
-      der ? `${SITES[der.i]} ${cote(der.k)}, ${esc(der.p)}` : "rien ces derniers jours"}</small></span><span class="d"><span>${der ? (paris(der.t).n === paris(maintenant()).n ? heure(der.t) : paris(der.t).n === paris(maintenant()).n - 1 ? "hier" : `${paris(der.t).j}/${paris(der.t).m + 1}`) : ""}</span>${
+      der ? `${mid(der) ? "Middle" : `${SITES[der.i]} ${cote(der.k)}`}, ${esc(der.p)}` : "rien ces derniers jours"}</small></span><span class="d"><span>${der ? (paris(der.t).n === paris(maintenant()).n ? heure(der.t) : paris(der.t).n === paris(maintenant()).n - 1 ? "hier" : `${paris(der.t).j}/${paris(der.t).m + 1}`) : ""}</span>${
       neuf ? `<i title="${neuf} nouvelle${neuf > 1 ? "s" : ""} depuis ta dernière visite">${neuf}</i>` : ""}</span></a>`;
     (der || !c || c === canal ? plein : vides).push(h);
   }
@@ -503,25 +505,32 @@ function peindreCanaux() {
 /* ------------------------------------------------------------------ une erreur */
 function cellules(f) {
   const v = vives[f.id], q = cours(f) && v && v.q.length ? v.q : f.q || [];
-  return COLONNES.map(i => q[i] ? `<span class="c${i === f.i ? " top" : ""}">${icSite(i)}${cote(q[i])}</span>` : '<span class="c rien">–</span>').join("");
+  return COLONNES.map(i => q[i] ? `<span class="c${chez(f, i) ? " top" : ""}">${icSite(i)}${cote(q[i])}</span>` : '<span class="c rien">–</span>').join("");
 }
 function resultat(f) {
+  if (mid(f)) return {G: ["Les deux passés", "g"], "G/2": ["Un seul passé", "g"], "P/2": ["Un seul passé", ""]}[f.res];
   return {G: ["Gagné", "g"], P: ["Perdu", ""], R: ["Remboursé", ""], "G/2": ["À moitié gagné", "g"], "P/2": ["À moitié perdu", ""]}[f.res];
 }
 function ligneErreur({f, lies}) {
   const c = cours(f), v = force(f), r = resultat(f), [b0, b1] = f.b || [];
-  const titre = f.ty === "trj" ? `TRJ ${pct(f.trj)}` : v ? signePct(v) : "";
+  const titre = f.ty === "trj" || mid(f) && f.v === undefined ? `TRJ ${pct(f.trj)}` : v ? signePct(v) : "";
   const bas = c ? (vives[f.id] || f.ve ? `depuis ${age(maintenant() - vueA(f))}` : "à revérifier") : f.du ? `tenue ${duree(f.du)}` : f.st <= maintenant() && !r ? "match commencé" : "";
-  const face = f.ty === "trj" && f.fa ? `<span class="m">En face : ${f.fa.map(([l, i, o]) => `${esc(l)} à ${cote(o)} chez ${SITES[i] || "un autre site"}`).join(", ")}</span>` : "";
+  const face = f.ty === "trj" && f.fa ? `<span class="m">En face : ${f.fa.map(([l, i, o]) => `${esc(l)} à ${cote(o)} chez ${SITES[i] || "un autre site"}`).join(", ")}</span>` : mid(f) ? `<span class="m">S'il finit ${f.z}, les deux paris passent</span>` : "";
   return `<span class="h${f.t > vuAvant && solide(f) ? " neuve" : ""}">${heure(vueA(f))}${canal && canal !== "autres" ? logoComp({...f, sport: f.s}) : signe(f.c === "nba" ? "NBA" : f.s)}</span>
-    <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))}\u00a0: <b>${esc(f.p)}</b>${f.n ? `<i>${f.n === 1 ? "un seul avis" : "écartée"}</i>` : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
+    <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))}\u00a0: <b>${esc(f.p)}</b>${mid(f) ? "<i>middle</i>" : ""}${f.n ? `<i>${f.n === 1 ? "un seul avis" : "écartée"}</i>` : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
     <span class="m">${ic(b0)}${f.dom && f.ext ? `${esc(f.dom)} – ${ic(b1)}${esc(f.ext)}` : esc(rencontre(f))}, ${quand(f.st)}</span>${face}</span>
     <span class="cotes">${cellules(f)}</span>
     <span class="v">${r ? `<b class="${r[1]}">${r[0]}</b>` : `<b>${titre}</b>`}<small>${bas}</small></span>`;
 }
+const plusMoins = x => `${x < 0 ? "−" : "+"}${Math.round(Math.abs(x))} €`;
 function pourquoi(f) {
   const v = vives[f.id], q = cours(f) && v && v.q.length ? v.q : f.q || [], s = SITES[f.i], k = q[f.i] || f.k, val = force(f), t = [];
-  if (f.ty === "trj") {
+  if (mid(f)) {
+    const k2 = q[f.i2] || f.k2, x = 1 / k + 1 / k2, deux = 200 / x - 100, un = 100 / x - 100, [, plus] = f.no[f.i], [, moins] = f.no[f.i2];
+    t.push(`${s} paie « ${esc(plus)} » <b>${cote(k)}</b>, et ${SITES[f.i2]} « ${esc(moins)} » <b>${cote(k2)}</b>. Sur 100 €, cela fait <b>${Math.round(100 / k / x)} €</b> sur le premier et <b>${Math.round(100 / k2 / x)} €</b> sur le second.`);
+    t.push(`S'il finit ${f.z}, les deux paris passent : <b>${plusMoins(deux)}</b>. Sinon un seul passe : <b>${plusMoins(un)}</b>${un >= 0 ? ", tu gagnes dans tous les cas" : ""}.`);
+    t.push(f.pr === undefined ? "Aucun site américain ne cote ce pari : on ne sait pas estimer la chance que les deux passent." : `D'après les cotes américaines, les deux passent dans <b>${pct(f.pr, 0)}</b> des cas${un < 0 ? ` ; c'est rentable à partir de ${pct(x - 1, 0)}` : ""}.`);
+  } else if (f.ty === "trj") {
     t.push(`${s} paie « ${esc(f.p)} » <b>${cote(k)}</b>. En face, ${f.fa.map(([l, i, o]) => `${SITES[i] || "un autre site"} paie « ${esc(l)} » <b>${cote(o)}</b>`).join(" et ")}. En répartissant 100 € sur ces paris, <b>${euros(100 * f.trj)}</b> reviennent quel que soit le résultat${f.fa.some(x => x[1] > 7) ? " (la cote en face vient d'un site américain, elle sert de repère)" : ""}.`);
   } else {
     const a = q.map((c, i) => [c, i]).filter(([c, i]) => c && i !== f.i).sort((x, y) => y[0] - x[0])[0];
@@ -535,12 +544,12 @@ function pourquoi(f) {
 function detail({f, lies}) {
   const c = cours(f), v = vives[f.id], q = c && v && v.q.length ? v.q : f.q || [], r = resultat(f), noms = f.no || {}, pages = c && v && v.u || {};
   const suite = [f.fo && `Repérée ${quand(f.t)}, elle est revenue ${f.fo > 2 ? f.fo - 1 + " fois" : "une fois"}.`, f.tf && esc(f.tf), f.clv !== undefined && `Au coup d'envoi, ce pari valait ${f.clv > 0 ? "encore " : ""}<b>${signePct(f.clv)}</b> par rapport au dernier prix juste.`,
-    r && `Résultat : <b>${r[0].toLowerCase()}</b>${f.sc ? ` (${esc(f.sc)})` : ""}.`].filter(Boolean);
+    r && `Résultat : <b>${r[0].toLowerCase()}</b>${f.sc ? ` (${esc(f.sc)})` : ""}${mid(f) ? `, soit ${plusMoins(100 * f.gain)} pour 100 €` : ""}.`].filter(Boolean);
   const sites = [...new Set([f.i, ...COLONNES.filter(i => q[i])])].filter(i => q[i] || i === f.i);
   const lien = !f.ve && f.st > maintenant() ? `../cotes/#/m/${f.m}/${encodeURIComponent(f.g || "")}` : "";
   return `<div class="plus"><div>${pourquoi(f)}${suite.length ? `<p>${suite.join(" ")}</p>` : ""}${courbe(f)}
       <div class="gestes">${(pages[f.i] || f.u) && f.st > maintenant() ? `<a class="${c ? "bouton" : ""}" href="${esc(pages[f.i] || f.u)}" target="_blank" rel="noopener">Ouvrir ${SITES[f.i]}</a>` : ""}${lien ? `<a href="${lien}">Toutes les cotes du match</a>` : ""}</div></div>
-    <div>${sites.length ? `<h3>Chez chaque site${c ? "" : ", quand elle a été repérée"}</h3><ul class="noms">${sites.map(i => `<li class="${i === f.i ? "ici" : ""}"><b>${ic(DOMAINES[i])}${SITES[i]}</b><b>${cote(q[i] || f.k)}</b><span>${noms[i] ? `${esc(noms[i][0])}${noms[i][1] && noms[i][1] !== noms[i][0] ? ` : ${esc(noms[i][1])}` : ""}` : ""}</span>${pages[i] ? `<a href="${esc(pages[i])}" target="_blank" rel="noopener">Ouvrir</a>` : ""}</li>`).join("")}</ul>` : ""}
+    <div>${sites.length ? `<h3>Chez chaque site${c ? "" : ", quand elle a été repérée"}</h3><ul class="noms">${sites.map(i => `<li class="${chez(f, i) ? "ici" : ""}"><b>${ic(DOMAINES[i])}${SITES[i]}</b><b>${cote(q[i] || f.k)}</b><span>${noms[i] ? `${esc(noms[i][0])}${noms[i][1] && noms[i][1] !== noms[i][0] ? ` : ${esc(noms[i][1])}` : ""}` : ""}</span>${pages[i] ? `<a href="${esc(pages[i])}" target="_blank" rel="noopener">Ouvrir</a>` : ""}</li>`).join("")}</ul>` : ""}
     ${lies.length ? `<h3>Paris liés, même match chez ${SITES[f.i]}</h3><ul class="noms lies">${lies.map(x => `<li><span>${esc(libelle(x))}\u00a0: ${esc(x.p)}</span><b>${cote(x.k)}</b><span>${cours(x) ? "en cours" : `tenue ${duree(x.du)}`}</span></li>`).join("")}</ul>` : ""}</div></div>`;
 }
 
@@ -636,15 +645,15 @@ function peindreFil() {
 }
 let plusLoin = 60;
 function peindreFronton() {
-  const l = grouper(fil.filter(f => solide(f) && dansCanal(f, canal))), n = l.filter(x => cours(x.f)).length, fini = l.filter(x => !cours(x.f)), d = milieu(fini.map(x => x.f.du).filter(x => x));
-  const t = vue === "bilan" ? "Une unité jouée sur chaque erreur, à la cote repérée." : `${n ? `<b>${n} erreur${n > 1 ? "s" : ""} en cours.</b> ` : ""}${fini.length ? `${fini.length} terminée${fini.length > 1 ? "s" : ""} ces derniers jours${d && fini.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}.` : ""}${
+  const l = grouper(fil.filter(f => solide(f) && dansCanal(f, canal))), n = l.filter(x => cours(x.f) && !mid(x.f)).length, nm = l.filter(x => cours(x.f) && mid(x.f)).length, fini = l.filter(x => !cours(x.f)), d = milieu(fini.map(x => x.f.du).filter(x => x));
+  const t = vue === "bilan" ? "Une unité jouée sur chaque erreur, à la cote repérée." : `${n || nm ? `<b>${[n && `${n} erreur${n > 1 ? "s" : ""}`, nm && `${nm} middle${nm > 1 ? "s" : ""}`].filter(Boolean).join(" et ")} en cours.</b> ` : ""}${fini.length ? `${fini.length} terminée${fini.length > 1 ? "s" : ""} ces derniers jours${d && fini.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}.` : ""}${
     canal === "nba" ? ` Les paris de valeur et leur suivi restent sur la page <a href="../">NBA</a>.` : ""}`;
   const v = canal ? canal + "/" : "";
   poser($("#fronton"), `<h1>${signeCanal(canal)}${esc(nomCanal(canal))}</h1><div class="onglets"><a href="#/${canal}" class="${vue === "fil" ? "on" : ""}">Le fil</a><a href="#/${v}bilan" class="${vue === "bilan" ? "on" : ""}">Bilan</a></div>${t ? `<p>${t}</p>` : ""}`);
 }
 
 /* ------------------------------------------------------------------ bilan. Ligne : [heure, canal, site, famille, cote, valeur, duree, fin, valeur au coup d'envoi, resultat, gain, genre, type, TRJ croise] */
-const T = 0, CA = 1, SI = 2, FA = 3, CO = 4, VA = 5, DU = 6, FI = 7, CL = 8, RE = 9, GA = 10, GE = 11, TR = 13;
+const T = 0, CA = 1, SI = 2, FA = 3, CO = 4, VA = 5, DU = 6, FI = 7, CL = 8, RE = 9, GA = 10, GE = 11, TY = 12, TR = 13;
 const regle = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
 const somme = l => l.reduce((a, b) => a + b, 0), moyenne = l => l.length ? somme(l) / l.length : null;
 function mesures(l) {
@@ -664,7 +673,7 @@ function tableau(titre, note, l, cle, nom, ordre) {
   return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table><thead><tr><th></th><th>Erreurs</th><th>Valeur moyenne</th><th>Durée médiane</th><th>Valeur au coup d'envoi</th><th>Réglées</th><th>Gagnées</th><th>Gain</th></tr></thead><tbody>${li.join("")}</tbody></table></div>`;
 }
 const DUREES = [["Moins de 2 min", 0, 120], ["2 à 10 min", 120, 600], ["10 à 30 min", 600, 1800], ["30 min à 2 h", 1800, 7200], ["Plus de 2 h", 7200, 1e12]];
-const TRJS = [["100 à 102 %", 0, 1.02], ["102 à 105 %", 1.02, 1.05], ["105 à 110 %", 1.05, 1.1], ["110 % et plus", 1.1, 99]];
+const TRJS = [["100 à 102,5 %", 0, 1.025], ["102,5 à 105 %", 1.025, 1.05], ["105 à 110 %", 1.05, 1.1], ["110 % et plus", 1.1, 99]];
 const COTES = [["Moins de 2", 0, 2], ["2 à 3", 2, 3], ["3 à 5", 3, 5], ["5 à 10", 5, 10], ["10 et plus", 10, 1e9]];
 function gains(l) {                                  // cumul, une unite sur chaque erreur reglee
   const r = l.filter(regle);
@@ -674,13 +683,19 @@ function gains(l) {                                  // cumul, une unite sur cha
   traces.set("gains", {lire: x => { const i = Math.round(x * (c.length - 1)); return `<b>${unites(c[i][1])}</b> après ${i} pari${i > 1 ? "s" : ""}<br>${quand(c[i][0])}`; }});
   return `<div><h2>Gain cumulé</h2><p class="petit">Une unité jouée sur chaque erreur réglée, dans l'ordre où elles ont été repérées.</p><figure class="courbe"><div class="trace" data-tr="gains" style="height:170px"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${grad.map(y => `<line class="${Math.abs(y) < 1e-9 ? "fin" : "gr"}" x1="0" x2="1000" y1="${Y(y)}" y2="${Y(y)}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="a" d="M${c.map((x, i) => `${X(i)} ${Y(x[1])}`).join("L")}" vector-effect="non-scaling-stroke"/></svg>${grad.map(y => `<span class="y" style="top:${Y(y)}%">${unites(y).replace(/,00$/, "")}</span>`).join("")}</div><div class="axe"><span>1er pari</span><span>${r.length}e pari</span></div></figure></div>`;
 }
+function bilanMiddles(l) {                           // une unite repartie sur les deux paris de chacun
+  if (!l.length) return "";
+  const r = l.filter(regle), g = somme(r.map(x => x[GA] || 0)), n = r.filter(x => x[RE] === "G").length, d = milieu(l.map(x => x[DU]).filter(x => x));
+  return `<h2>Middles</h2><p class="petit">Deux paris chez deux sites, « plus » sur une ligne basse et « moins » sur une ligne haute. Une unité répartie sur les deux.</p><p style="max-width:72ch;line-height:1.5;margin:8px 0 0"><b>${l.length} middle${l.length > 1 ? "s" : ""}</b>${
+    d && l.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}. ${r.length ? `${r.length} réglé${r.length > 1 ? "s" : ""}, les deux paris sont passés ${n} fois : <b>${unites(g)}</b>, soit ${signePct(g / r.length, 1)}.` : "Les premiers résultats arrivent après les matchs."}</p>`;
+}
 function peindreBilan() {
   const z = $("#z-bilan");
   if (!bilan) { poser(z, `<p class="pas">Chargement du bilan…</p>`); return; }
-  const l = bilan.l.filter(x => dansCanal({c: x[CA]}, canal) && (filtre.doute || !x[GE]) && (!periode || x[T] > maintenant() - periode * 86400)), m = mesures(l), fin = l.filter(x => x[DU] !== null);
+  const tout = bilan.l.filter(x => dansCanal({c: x[CA]}, canal) && (filtre.doute || !x[GE]) && (!periode || x[T] > maintenant() - periode * 86400)), l = tout.filter(x => x[TY] !== "mid"), mids = bilanMiddles(tout.filter(x => x[TY] === "mid")), m = mesures(l), fin = l.filter(x => x[DU] !== null);
   const choix = `<div class="filtres" style="padding:0"><select id="f-periode" aria-label="Période">${[[0, "Depuis le début"], [7, "7 derniers jours"], [30, "30 derniers jours"]].map(([v, n]) => `<option value="${v}"${v === periode ? " selected" : ""}>${n}</option>`).join("")}</select>
     <label title="Un seul avis en face, ou écart que le prix juste n'explique pas"><input type="checkbox" id="f-doute2"${filtre.doute ? " checked" : ""}> Avec les incertaines</label></div>`;
-  if (!l.length) { poser(z, choix + `<p class="pas" style="padding-left:0">Aucune erreur pour l'instant dans ce sport.</p>`); return; }
+  if (!l.length) { poser(z, choix + `<p class="pas" style="padding-left:0">Aucune erreur pour l'instant dans ce sport.</p>${mids}`); return; }
   const corr = fin.filter(x => x[FI] === "c" || x[FI] === "f").length, phrases = [
     `<b>${m.n} erreur${m.n > 1 ? "s" : ""}</b> depuis le ${paris(l[0][T]).j}${paris(l[0][T]).j === 1 ? "er" : ""} ${MOIS[paris(l[0][T]).m]}.`,
     fin.length > 3 && `La moitié ont tenu plus de ${duree(m.du)}, et le site a corrigé ou retiré sa cote dans ${pct(corr / fin.length, 0)} des cas.`,
@@ -690,6 +705,7 @@ function peindreBilan() {
   const durees = fin.length > 3 ? `<div><h2>Combien de temps elles tiennent</h2><p class="petit">Le temps qu'il reste pour jouer une fois l'erreur repérée.</p><div class="barres">${par.map(([n, k]) => `<span>${n}</span><div title="${k} erreur${k > 1 ? "s" : ""}, ${pct(k / fin.length, 0)}">${k ? `<i style="width:${(k / max * 80).toFixed(1)}%"></i>` : ""}<b>${k}</b></div>`).join("")}</div></div>` : "";
   poser(z, `${choix}<p style="max-width:72ch;line-height:1.5;margin:14px 0 0">${phrases.join(" ")}</p>${m.r && m.r < 100 ? `<p class="petit" style="margin-top:6px">Avec moins de 100 paris réglés, le gain dépend surtout de la chance. La valeur au coup d'envoi dit plus tôt si les erreurs étaient vraies.</p>` : ""}
     ${gain && durees ? `<div class="duo">${gain}${durees}</div>` : gain || durees}
+    ${mids}
     ${canal ? "" : tableau("Par sport", "", l, x => x[CA], c => `<a href="#/${c}/bilan" style="text-decoration:none">${signeCanal(c)}${esc(nomCanal(c))}</a>`)}
     ${tableau("Par site", "Le site dont la cote était trop haute.", l, x => x[SI], i => `${ic(DOMAINES[i])}${SITES[i] || "?"}`)}
     ${tableau("Par type de pari", "", l, x => x[FA], i => bilan.familles[i])}
@@ -713,7 +729,7 @@ function peindre() {
   const n = fil.filter(f => dansCanal(f, canal) && !solide(f) && !f.gr).length;
   poser($("#t-doute"), `Avec les incertaines${n ? ` (${n})` : ""}`);
   poser($("#colonnes"), `<div class="l sites"><span></span>${COLONNES.map(i => `<span class="s">${icSite(i)}${SITES[i]}</span>`).join("")}<span class="f">valeur</span></div>`);
-  const sites = [...new Set(fil.filter(f => dansCanal(f, canal)).map(f => f.i))].sort((a, b) => a - b);
+  const sites = [...new Set(fil.filter(f => dansCanal(f, canal)).flatMap(f => mid(f) ? [f.i, f.i2] : f.i))].sort((a, b) => a - b);
   if (filtre.site >= 0 && !sites.includes(filtre.site)) filtre.site = -1;
   poser($("#f-site"), [[-1, "Tous les sites"], ...sites.map(i => [i, SITES[i]])].map(([i, s]) => `<option value="${i}"${i === filtre.site ? " selected" : ""}>${s}</option>`).join(""));
   peindreFil();
