@@ -294,7 +294,7 @@ const surnom = e => plat(e).replace("trailblazers", "blazers").split(" ").pop();
 function sigle(e) {
   if (!e) return null;
   if (D.eq[e]) return e;
-  if (D.al) { const p = plat(e); return D.al[e] || Object.keys(D.eq).find(k => plat(D.eq[k][0]) === p) || null; }
+  if (D.al) { const p = plat(e); const l = Object.keys(D.eq).filter(k => (" " + p + " ").includes(" " + plat(D.eq[k][0]) + " ")); return D.al[e] || Object.keys(D.eq).find(k => plat(D.eq[k][0]) === p) || (l.length === 1 ? l[0] : null); }
   return Object.keys(D.eq).find(k => surnom(D.eq[k][0]) === surnom(e)) || null;
 }
 const blason = (e, g) => D.eq[e] && D.eq[e][1] ? ic((cfg(X).prefixe || "") + D.eq[e][1], "", g) : "";
