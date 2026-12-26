@@ -144,6 +144,10 @@ th:first-child, td:first-child { text-align:left; padding-left:0; }
 td.oui { color:var(--vert); font-weight:700; } td.non { color:var(--rouge); font-weight:700; }
 td a { text-decoration:none; } td a:hover { text-decoration:underline; }
 tr.lien { cursor:pointer; } tr.lien:hover { background:var(--bande); }
+.moy th:first-child, .moy td:first-child { position:sticky; left:0; background:var(--papier); padding-right:12px; font-weight:650; }
+.moy tr.lien:hover td:first-child { background:var(--bande); }
+.moy tbody tr:last-child td { border-bottom-color:var(--filet); }
+.duree { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 18px; margin:26px 0 6px; } .duree h2 { margin:0; } .duree .sens button { padding:7px 11px; font-size:14px; }
 .plus { margin-top:12px; padding:9px 13px; border:1px solid var(--trait); border-radius:4px; font-size:14px; }
 
 .sports { display:flex; gap:4px; overflow-x:auto; margin:0 -14px 12px; padding:0 14px; scrollbar-width:none; }
@@ -195,9 +199,9 @@ const SITES = [], DOMAINES = [], SIGNES = {};
 const peindre = () => {};                            // un blason absent laisse sa place vide
 /* ------------------------------------------------------------------ logos : l'icone officielle, chargee telle quelle la ou elle est publiee */
 const images = new Map(), feuille = document.head.appendChild(document.createElement("style")).sheet;
-function adresse(x, grand) {                         // "=dz" : drapeau ; "nba/500/ny" : blason d'equipe ; "nba.com" : icone du site de la ligue
+function adresse(x, grand) {                         // "https://..." : telle quelle ; "=dz" : drapeau ; "nba/500/ny" : blason d'equipe ; "nba.com" : icone du site de la ligue
   const w = grand ? 128 : 48;
-  return x[0] === "=" ? `https://flagcdn.com/w${grand ? 80 : 40}/${x.slice(1)}.png` : x.includes("/") ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${x}.png&w=${w}&h=${w}`
+  return x.startsWith("https://") ? x : x[0] === "=" ? `https://flagcdn.com/w${grand ? 80 : 40}/${x.slice(1)}.png` : x.includes("/") ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${x}.png&w=${w}&h=${w}`
     : `https://www.google.com/s2/favicons?domain=${x}&sz=64`;
 }
 function ic(x, titre = "", grand = false) {          // une seule demande par image ; tant qu'elle n'est pas la, sa place reste vide ; si elle manque : ""
@@ -228,7 +232,7 @@ theme(memo.lire("theme", ""));
 const dix = g => ["PTS", "REB", "AST", "STL", "BLK"].filter(c => g.v(c) > 9).length, dixB = g => ["pts", "reb", "pas", "int", "ctr"].filter(c => g.v(c) > 9).length;
 const s_ = (n, x) => `${n} ${x}${n > 1 ? "s" : ""}`;
 const SP = {
-  NBA: {sport: "Basket", fichier: "saison.json", avant: "saison-avant.json", unite: "points", defaut: "PTS", min: "MIN", complet: true, moyennes: ["MIN", "PTS", "REB", "AST", "FG3M", "PRA"], prefixe: "nba/500/",
+  NBA: {sport: "Basket", fichier: "saison.json", avant: "saison-avant.json", unite: "points", defaut: "PTS", min: "MIN", complet: true, feuille: ["MIN", "PTS", "AST", "REB", "STL", "BLK", "FGM", "FGA", "FG3M", "FG3A", "FTM", "FTA"], moyennes: ["MIN", "PTS", "REB", "AST", "FG3M", "PRA"], prefixe: "nba/500/",
     stats: {PTS: ["points", "Points", ["PTS"]], REB: ["rebonds", "Rebonds", ["REB"]], AST: ["passes", "Passes", ["AST"]], FG3M: ["paniers à 3 points", "3 points", ["FG3M"]],
       PRA: ["points + passes + rebonds", "Pts+Pas+Reb", ["PTS", "REB", "AST"]], PR: ["points + rebonds", "Pts+Reb", ["PTS", "REB"]], PA: ["points + passes", "Pts+Pas", ["PTS", "AST"]],
       RA: ["passes + rebonds", "Pas+Reb", ["REB", "AST"]], STL: ["interceptions", "Interceptions", ["STL"]], BLK: ["contres", "Contres", ["BLK"]], SB: ["interceptions + contres", "Int+Ctr", ["STL", "BLK"]],
@@ -244,7 +248,7 @@ const SP = {
   Hockey: {unite: "buts", defaut: "pts", moyennes: ["min", "but", "pas", "pts", "tirs"], min: "min",
     stats: {pts: ["points", "Points", ["but", "pas"]], but: ["buts", "Buts", ["but"]], pas: ["passes", "Passes", ["pas"]], tirs: ["tirs cadrés", "Tirs", ["tirs"]]}, alias: {dec: "pts", tirsc: "tirs"},
     table: [["Min", "min"], ["Buts", "but"], ["Passes", "pas"], ["Tirs", "tirs"]], detail: g => `${g.v("min")} min, ${s_(g.v("but"), "but")}, ${s_(g.v("pas"), "passe")}, ${s_(g.v("tirs"), "tir")}`},
-  Basket: {unite: "points", defaut: "pts", moyennes: ["min", "pts", "reb", "pas", "fg3m", "pra"], min: "min",
+  Basket: {unite: "points", defaut: "pts", feuille: ["min", "pts", "pas", "reb", "int", "ctr", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta"], moyennes: ["min", "pts", "reb", "pas", "fg3m", "pra"], min: "min",
     stats: {pts: ["points", "Points", ["pts"]], reb: ["rebonds", "Rebonds", ["reb"]], pas: ["passes", "Passes", ["pas"]], fg3m: ["paniers à 3 points", "3 points", ["fg3m"]], pra: ["points + passes + rebonds", "Pts+Pas+Reb", ["pts", "reb", "pas"]],
       pr: ["points + rebonds", "Pts+Reb", ["pts", "reb"]], pa: ["points + passes", "Pts+Pas", ["pts", "pas"]], ra: ["passes + rebonds", "Pas+Reb", ["reb", "pas"]], int: ["interceptions", "Interceptions", ["int"]], ctr: ["contres", "Contres", ["ctr"]],
       sb: ["interceptions + contres", "Int+Ctr", ["int", "ctr"]], dd: ["double-double", "Double-double", g => +(dixB(g) > 1)], td3: ["triple-double", "Triple-double", g => +(dixB(g) > 2)]},
@@ -297,7 +301,7 @@ function sigle(e) {
   if (D.al) { const p = plat(e); const l = Object.keys(D.eq).filter(k => (" " + p + " ").includes(" " + plat(D.eq[k][0]) + " ")); return D.al[e] || Object.keys(D.eq).find(k => plat(D.eq[k][0]) === p) || (l.length === 1 ? l[0] : null); }
   return Object.keys(D.eq).find(k => surnom(D.eq[k][0]) === surnom(e)) || null;
 }
-const blason = (e, g) => D.eq[e] && D.eq[e][1] ? ic((cfg(X).prefixe || "") + D.eq[e][1], "", g) : "";
+const blason = (e, g) => D.eq[e] && D.eq[e][1] ? ic((D.eq[e][1].startsWith("https:") ? "" : cfg(X).prefixe || "") + D.eq[e][1], "", g) : "";
 const nomEq = e => D.eq[e] ? D.eq[e][0] : e;
 const court = e => X !== "NBA" ? nomEq(e) : nomEq(e).endsWith("Trail Blazers") ? "Trail Blazers" : nomEq(e).split(" ").pop();
 function trouver(nom, equipes) {                     // « C. Bassey », « Charles Bassey », « N Claxton » : d'abord dans les deux equipes du match
@@ -342,7 +346,7 @@ function ouvrir(h) {
   peindreFiche();
 }
 function manque(v, e, h) {
-  page(`<p class="pas"><b>${esc(v)}</b> : pas encore de stats de ce joueur. ${X === "NBA" ? "Il n'a pas joué cette saison, ou son nom est écrit autrement : cherche-le ci-dessus." : "Son championnat n'est pas couvert match par match, ou ses derniers matchs ne sont pas encore lus."}</p>${e.length ? '<div id="suite"></div>' : ""}`);
+  page(`<p class="pas"><b>${esc(v)}</b> : pas encore de stats de ce joueur. ${X === "NBA" ? "Il n'a pas joué cette saison, ou son nom est écrit autrement : cherche-le ci-dessus." : "Sa ligue ne publie pas la feuille de chaque joueur, ou ses derniers matchs ne sont pas encore lus."}</p>${e.length ? '<div id="suite"></div>' : ""}`);
   if (e.length) { Q = {d: e[0], e: e[1] || null, f: null}; peindreMatch("#suite"); }
 }
 function ligneParDefaut() { P.l = ["DD", "TD", "dd", "td3"].includes(P.s) ? .5 : Math.max(.5, Math.round(moyenne(P.g.slice(-10).map(g => valeur(P.s, g)))) - .5); }
@@ -383,6 +387,7 @@ function peindreFiche() {
   <div class="graphe" id="graphe"></div><p id="detail"></p>
   ${rg >= 0 ? `<h2>L'adversaire</h2><p class="note" style="margin:0">${esc(nomEq(P.adv))} laisse <b>${n1(def[rg][1])} ${s[0]}</b> par match à l'équipe d'en face, contre ${n1(moyenne(def.map(x => x[1])))} en moyenne en NBA. C'est la <b>${rg + 1}${rg ? "e" : "re"} équipe la plus généreuse</b> sur ${def.length}.</p>` : ""}
   ${autres.length ? `<h2>Absents et incertains</h2>${autres.map(([e, l]) => `<p class="note"><b>${esc(nomEq(e))}</b> : ${l.map(([x, y]) => `<a href="${lienJ(x)}">${esc(x[1])}</a> (${y})`).join(", ")}</p>`).join("")}` : ""}
+  ${C.feuille ? moyennesJoueur() : ""}
   <h2>Ses matchs</h2><div class="bord" id="matchs"></div>
   ${P.adv ? `<p class="note"><a href="${q({d: P.dom ? j[2] : P.adv, e: P.dom ? P.adv : j[2], v: "match"})}">Voir les derniers résultats des deux équipes</a></p>` : ""}`);
   graphe($("#graphe"), P.vue);
@@ -459,6 +464,7 @@ function peindreMatch(ou = "#page") {
   const h = `${ou === "#page" ? `<div class="qui" style="grid-template-columns:1fr"><h1>${esc(Q.nd || nomEq(Q.d))} – ${esc(Q.ne || nomEq(Q.e))}</h1><p>${pro && [pro[4], pro[5]].includes(Q.e) ? quand(pro[2])[0].toUpperCase() + quand(pro[2]).slice(1) : ""}</p></div>` : ""}
     ${Q.n ? bandeau(Q.n, Q.c, Q.b) : ""}${Q.f && !camps.some(([e]) => e) ? "" : Q.n && !camps.some(([e, c]) => e && (D.par[e] || []).some(m => rejouer(m, e, c))) ? `<p class="note">Ce pari-là ne se vérifie pas avec les scores seuls : voici les derniers résultats.</p>` : ""}
     <div class="camps">${camps.filter(([e, , n]) => e || n).map(bloc).join("")}</div>
+    ${cfg(X).feuille ? moyennesMatch([Q.d, Q.e]) : ""}
     ${h2h.length ? `<h2>Face à face</h2><div class="bord"><table><tbody>${[...h2h].reverse().slice(0, 6).map(m => `<tr><td>${jourMois(m[0])}, ${esc(nomEq(m[1]))} – ${esc(nomEq(m[2]))}</td><td>${m[3]}-${m[4]}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${js.length ? `<h2>Leurs joueurs</h2><p class="note">${js.map(([j, x]) => `<a href="${lienJ(j)}">${esc(j[1])}</a> (${n1(x)})`).join(", ")}. Entre parenthèses : moyenne de ${cfg(X).stats[cfg(X).defaut][0]} par match.</p>` : ""}`;
   $(ou).innerHTML = h;
@@ -469,6 +475,38 @@ function peindreMatch(ou = "#page") {
   });
 }
 
+/* ------------------------------------------------------------------ basket : le tableau des moyennes (matchs, minutes, points, passes, rebonds, interceptions, contres, tirs reussis / tentes). l : [[cle du match, [les 12 colonnes]]] */
+const ENTETE = `<tr><th></th>${[["G", "Matchs joués"], ["Min", "Minutes"], ["Pts", "Points"], ["Ast", "Passes"], ["Reb", "Rebonds"], ["Stl", "Interceptions"], ["Blk", "Contres"], ["FG", "Tirs réussis / tentés"], ["FG%", "Réussite aux tirs"], ["3P", "Tirs à 3 points réussis / tentés"], ["3P%", "Réussite à 3 points"], ["FT", "Lancers francs réussis / tentés"], ["FT%", "Réussite aux lancers francs"]].map(([a, b]) => `<th title="${b}">${a}</th>`).join("")}</tr>`;
+const equipeDe = g => g.m[g[1] ? 1 : 2], ligneDe = g => cfg(X).feuille.map(c => g.v(c));
+const somme = l => l.reduce((a, b) => a.map((x, i) => x + b[i]), Array(12).fill(0));
+function cellules(n, t, total) {                     // n matchs, t : les 12 sommes
+  const v = x => n1(total ? x : x / n), taux = (a, b) => b ? n1(100 * a / b) + " %" : "–", vu = "FGM" in P0() || "fgm" in P0();
+  return `<td>${n}</td>${t.slice(0, 6).map(x => `<td>${v(x)}</td>`).join("")}${[6, 8, 10].map(i => vu || i === 8 ? `<td>${v(t[i])} / ${v(t[i + 1])}</td><td>${taux(t[i], t[i + 1])}</td>` : "<td>–</td><td>–</td>").join("")}`;
+}
+const P0 = () => (D.j[0] && D.j[0][3][0] || {i: {}}).i;
+function parEquipe(e) {                              // match -> somme des joueurs de l'equipe, du plus ancien au plus recent
+  D.feuilles ||= new Map();
+  if (!D.feuilles.size) for (const j of D.j) for (const g of j[3]) {
+    const k = equipeDe(g), m = D.feuilles.get(k) || D.feuilles.set(k, new Map()).get(k);
+    m.set(g[0], m.has(g[0]) ? somme([m.get(g[0]), ligneDe(g)]) : ligneDe(g));
+  }
+  return [...(D.feuilles.get(e) || [])].sort((a, b) => a[0] - b[0]);
+}
+let duree = 0;                                       // 0 : toute la saison ; sinon les n derniers matchs de l'equipe
+function moyennesEquipe(e) {
+  const F = parEquipe(e), l = duree ? F.slice(-duree) : F, ici = new Set(l.map(x => x[0])), t = somme(l.map(x => x[1]));
+  if (!l.length) return "";
+  const js = D.j.filter(j => j[2] === e).map(j => [j, j[3].filter(g => ici.has(g[0]) && equipeDe(g) === e).map(ligneDe)]).filter(x => x[1].length).map(([j, l]) => [j, l.length, somme(l)]).sort((a, b) => b[2][0] / b[1] - a[2][0] / a[1]);
+  return `<div class="duree"><h2>Moyennes de l'équipe</h2><div class="sens" role="group" aria-label="Période">${[[0, "Saison"], [10, "10 derniers"], [5, "5 derniers"]].map(([n, x]) => `<button data-n="${n}" class="${n === duree ? "on" : ""}">${x}</button>`).join("")}</div></div>
+  <div class="bord moy"><table><thead>${ENTETE}</thead><tbody><tr><td>Total</td>${cellules(l.length, t, true)}</tr><tr><td>Moyenne / match</td>${cellules(l.length, t)}</tr></tbody></table></div>
+  <h2>Moyennes des joueurs</h2><div class="bord moy"><table><thead>${ENTETE}</thead><tbody>${js.map(([j, n, t]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a>${blesse(j[1]) ? ` <span class="petit">(${blesse(j[1])})</span>` : ""}</td>${cellules(n, t)}</tr>`).join("")}</tbody></table></div>`;
+}
+function moyennesJoueur() {
+  const g = P.g, l = [["Saison", g], ["10 derniers", g.length > 10 ? g.slice(-10) : []], ["5 derniers", g.length > 5 ? g.slice(-5) : []], [P.adv ? "Contre " + court(P.adv) : "", P.adv ? [...P.old, ...g].filter(x => adv(x) === P.adv) : []], ["Saison " + (P.old.length ? AV[X].saison : ""), P.old]].filter(x => x[1].length);
+  return l.length ? `<h2>Ses moyennes</h2><div class="bord moy"><table><thead>${ENTETE}</thead><tbody>${l.map(([n, l]) => `<tr><td>${esc(n)}</td>${cellules(l.length, somme(l.map(ligneDe)))}</tr>`).join("")}</tbody></table></div>` : "";
+}
+const moyennesMatch = l => { l = l.filter(Boolean).map(e => [e, parEquipe(e)]).filter(x => x[1].length); return l.length ? `<h2>Moyennes de la saison</h2><div class="bord moy"><table><thead>${ENTETE}</thead><tbody>${l.map(([e, F]) => `<tr><td>${aEquipe(e)}</td>${cellules(F.length, somme(F.map(x => x[1])))}</tr>`).join("")}</tbody></table></div>` : ""; };
+
 /* ------------------------------------------------------------------ une equipe, l'accueil */
 function peindreEquipe(e) {
   const C = cfg(X), pro = prochain(e), o = pro && (pro[4] === e ? pro[5] : pro[4]), n = X === "Football" || X === "Rugby" ? 5 : 10, M_ = C.moyennes;
@@ -476,8 +514,9 @@ function peindreEquipe(e) {
   const l = D.j.filter(j => j[2] === e).map(j => { const g = j[3].slice(-n); return [j, ...M_.map(c => moyenne(g.map(x => val(c, x))))]; }).sort((a, b) => C.min ? b[1] - a[1] : b[0][3].length - a[0][3].length || b[1] - a[1]);
   const m = [...(D.par[e] || [])].reverse().slice(0, 10);
   page(`<div class="qui">${blason(e, true)}<h1>${esc(nomEq(e))}</h1><p>${o ? `${pro[4] === e ? "Reçoit" : "Va chez"} ${aEquipe(o)}, ${quand(pro[2])}. <a href="${q({d: pro[4], e: pro[5], v: "match"})}">Voir les deux équipes</a>` : pro ? `${esc(pro[0])} – ${esc(pro[1])}, ${quand(pro[2])}` : "Pas de match annoncé"}</p></div>
+  ${C.feuille ? moyennesEquipe(e) : ""}
   ${m.length ? `<h2>Derniers résultats</h2><div class="bord"><table><tbody>${m.map(m => { const s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]]; return `<tr><td>${jourMois(m[0])}, ${m[1] === e ? "contre" : "chez"} ${m[1] === e ? aEquipe(m[2]) : aEquipe(m[1])}</td><td><span class="pastille ${s[0] > s[1] ? "g" : s[0] < s[1] ? "p" : "n"}">${s[0]}-${s[1]}</span></td></tr>`; }).join("")}</tbody></table></div>` : `<p class="note">Aucun résultat encore : je note ses scores au fur et à mesure.</p>`}
-  ${l.length ? `<h2>Les joueurs, moyennes sur leurs ${n} derniers matchs</h2><div class="bord"><table><thead><tr><th>Joueur</th>${M_.map(c => `<th>${nom(c)}</th>`).join("")}</tr></thead><tbody>${
+  ${l.length && !C.feuille ? `<h2>Les joueurs, moyennes sur leurs ${n} derniers matchs</h2><div class="bord"><table><thead><tr><th>Joueur</th>${M_.map(c => `<th>${nom(c)}</th>`).join("")}</tr></thead><tbody>${
     l.map(([j, ...m]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a>${blesse(j[1]) ? ` <span class="petit">(${blesse(j[1])})</span>` : ""}</td>${m.map(x => `<td>${n1(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}`);
 }
 function accueil() {
@@ -521,6 +560,7 @@ $("#page").addEventListener("click", e => {
   const b = e.target.closest("button, #graphe g.b, tr.lien");
   if (!b || e.target.closest("a")) return;
   if (b.matches("tr.lien")) return void (location.hash = b.dataset.h);
+  if (b.dataset.n) { duree = +b.dataset.n; return aller(); }
   if (!P) return;
   if (b.dataset.k) return montrerMatch(+b.dataset.k);
   if (b.id === "tout") { P.tout = true; return peindreMatchs(); }
