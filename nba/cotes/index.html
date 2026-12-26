@@ -365,9 +365,9 @@ if (!actifs.length) actifs = [0, 1, 2, 3, 4, 5];
 /*<commun logos>*/
 /* ------------------------------------------------------------------ logos : l'icone officielle, chargee telle quelle la ou elle est publiee */
 const images = new Map(), feuille = document.head.appendChild(document.createElement("style")).sheet;
-function adresse(x, grand) {                         // "=dz" : drapeau ; "nba/500/ny" : blason d'equipe ; "nba.com" : icone du site de la ligue
+function adresse(x, grand) {                         // "https://..." : telle quelle ; "=dz" : drapeau ; "nba/500/ny" : blason d'equipe ; "nba.com" : icone du site de la ligue
   const w = grand ? 128 : 48;
-  return x[0] === "=" ? `https://flagcdn.com/w${grand ? 80 : 40}/${x.slice(1)}.png` : x.includes("/") ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${x}.png&w=${w}&h=${w}`
+  return x.startsWith("https://") ? x : x[0] === "=" ? `https://flagcdn.com/w${grand ? 80 : 40}/${x.slice(1)}.png` : x.includes("/") ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${x}.png&w=${w}&h=${w}`
     : `https://www.google.com/s2/favicons?domain=${x}&sz=64`;
 }
 function ic(x, titre = "", grand = false) {          // une seule demande par image ; tant qu'elle n'est pas la, sa place reste vide ; si elle manque : ""
