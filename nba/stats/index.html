@@ -113,8 +113,15 @@ h2 { font-size:17px; font-weight:700; margin:30px 0 8px; }
 .reglage select { background:var(--bande); border:1px solid var(--trait); border-radius:4px; padding:9px 7px; font-size:15px; max-width:210px; }
 
 .puce { padding:9px 13px; border:1px solid var(--filet); border-radius:4px; font-size:15px; } .puce.on { background:var(--encre); color:var(--papier); font-weight:650; }
+.absents { margin:14px 0 6px; } .absents h3 { font-size:15px; font-weight:700; margin:0 0 7px; }
+.rang { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin:0 0 7px; }
+.rang select { background:var(--bande); border:1px solid var(--trait); border-radius:4px; padding:9px 7px; font-size:15px; max-width:230px; }
+.qui-manque { padding:6px 10px; border:1px solid var(--trait); border-radius:4px; text-align:left; font-size:14px; line-height:1.25; }
+.qui-manque small { display:block; color:var(--gris); font-size:12px; } .qui-manque:hover { background:var(--bande); }
+.qui-manque.on { background:var(--encre); color:var(--papier); border-color:var(--encre); } .qui-manque.on small { color:inherit; opacity:.8; }
+td .bon, td .mal { font-size:12.5px; font-weight:650; margin-left:5px; } td .bon { color:var(--vert); } td .mal { color:var(--rouge); }
 
-.taux { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); column-gap:34px; }
+.taux { margin-top:9px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); column-gap:34px; }
 .t { display:grid; grid-template-columns:minmax(0,1fr) 62px 90px 54px; gap:10px; align-items:center; width:100%; padding:9px 6px; border-bottom:1px solid var(--trait); font-feature-settings:"tnum"; }
 .t:hover { background:var(--bande); }
 .t.on { background:var(--bande); box-shadow:inset 4px 0 0 var(--encre); }
@@ -234,7 +241,7 @@ theme(memo.lire("theme", ""));
 const dix = g => ["PTS", "REB", "AST", "STL", "BLK"].filter(c => g.v(c) > 9).length, dixB = g => ["pts", "reb", "pas", "int", "ctr"].filter(c => g.v(c) > 9).length;
 const s_ = (n, x) => `${n} ${x}${n > 1 ? "s" : ""}`;
 const SP = {
-  NBA: {sport: "Basket", fichier: "saison.json", avant: "saison-avant.json", unite: "points", defaut: "PTS", min: "MIN", complet: true, feuille: ["MIN", "PTS", "AST", "REB", "STL", "BLK", "FGM", "FGA", "FG3M", "FG3A", "FTM", "FTA"], moyennes: ["MIN", "PTS", "REB", "AST", "FG3M", "PRA"], prefixe: "nba/500/",
+  NBA: {sport: "Basket", fichier: "saison.json", avant: "saison-avant.json", unite: "points", defaut: "PTS", min: "MIN", feuille: ["MIN", "PTS", "AST", "REB", "STL", "BLK", "FGM", "FGA", "FG3M", "FG3A", "FTM", "FTA"], moyennes: ["MIN", "PTS", "REB", "AST", "FG3M", "PRA"], prefixe: "nba/500/",
     stats: {PTS: ["points", "Points", ["PTS"]], REB: ["rebonds", "Rebonds", ["REB"]], AST: ["passes", "Passes", ["AST"]], FG3M: ["paniers à 3 points", "3 points", ["FG3M"]],
       PRA: ["points + passes + rebonds", "Pts+Pas+Reb", ["PTS", "REB", "AST"]], PR: ["points + rebonds", "Pts+Reb", ["PTS", "REB"]], PA: ["points + passes", "Pts+Pas", ["PTS", "AST"]],
       RA: ["passes + rebonds", "Pas+Reb", ["REB", "AST"]], STL: ["interceptions", "Interceptions", ["STL"]], BLK: ["contres", "Contres", ["BLK"]], SB: ["interceptions + contres", "Int+Ctr", ["STL", "BLK"]],
@@ -247,7 +254,7 @@ const SP = {
     alias: {butr: "but", decr: "dec", tete: "but", cfd: "but", pen: "but", but2mt: "but", vse: "but", butpas: "dec"},
     table: [["Titulaire", "tit"], ["Buts", "but"], ["Passes", "pas"], ["Tirs", "tirs"], ["Cadrés", "tirsc"], ["Fautes", "faute"]],
     detail: g => `${g.v("tit") ? "titulaire" : "entré en jeu"}, ${s_(g.v("but"), "but")}, ${s_(g.v("pas"), "passe")}, ${s_(g.v("tirs"), "tir")} dont ${s_(g.v("tirsc"), "cadré")}`},
-  Hockey: {unite: "buts", defaut: "pts", moyennes: ["min", "but", "pas", "pts", "tirs"], min: "min",
+  Hockey: {unite: "buts", defaut: "pts", moyennes: ["min", "but", "pas", "pts", "tirs"], min: "min", seuil: 9,
     stats: {pts: ["points", "Points", ["but", "pas"]], but: ["buts", "Buts", ["but"]], pas: ["passes", "Passes", ["pas"]], tirs: ["tirs cadrés", "Tirs", ["tirs"]]}, alias: {dec: "pts", tirsc: "tirs"},
     table: [["Min", "min"], ["Buts", "but"], ["Passes", "pas"], ["Tirs", "tirs"]], detail: g => `${g.v("min")} min, ${s_(g.v("but"), "but")}, ${s_(g.v("pas"), "passe")}, ${s_(g.v("tirs"), "tir")}`},
   Basket: {unite: "points", defaut: "pts", feuille: ["min", "pts", "pas", "reb", "int", "ctr", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta"], moyennes: ["min", "pts", "reb", "pas", "fg3m", "pra"], min: "min",
@@ -257,7 +264,7 @@ const SP = {
     table: [["Min", "min"], ["Pts", "pts"], ["Reb", "reb"], ["Pas", "pas"], ["3 pts", "fg3m"], ["Int", "int"], ["Ctr", "ctr"]], detail: g => `${g.v("min")} min, ${g.v("pts")} points, ${g.v("reb")} rebonds, ${g.v("pas")} passes, ${g.v("fg3m")} à 3 points`},
   Rugby: {unite: "points", defaut: "but", moyennes: ["but", "pt"], stats: {but: ["essais", "Essais", ["but"]], pt: ["points marqués", "Points", ["pt"]]}, table: [["Titulaire", "tit"], ["Essais", "but"], ["Points", "pt"]],
     detail: g => `${g.v("tit") ? "titulaire" : "entré en jeu"}, ${s_(g.v("but"), "essai")}, ${s_(g.v("pt"), "point")}`},
-  "Foot US": {unite: "points", defaut: "td", moyennes: ["td", "yds_p", "yds_c", "yds_r", "rec"], nom: "NFL",
+  "Foot US": {unite: "points", presence: "snaps", defaut: "td", moyennes: ["td", "yds_p", "yds_c", "yds_r", "rec"], nom: "NFL",
     stats: {td: ["touchdowns", "Touchdowns", ["td"]], yds_c: ["yards à la course", "Yds course", ["yds_c"]], yds_r: ["yards à la réception", "Yds réception", ["yds_r"]], yds_p: ["yards à la passe", "Yds passe", ["yds_p"]],
       yds_cr: ["yards course + réception", "Course+Récep.", ["yds_c", "yds_r"]], yds_pc: ["yards passe + course", "Passe+Course", ["yds_p", "yds_c"]], rec: ["réceptions", "Réceptions", ["rec"]], courses: ["courses", "Courses", ["courses"]],
       td_p: ["touchdowns à la passe", "TD passe", ["td_p"]], int_p: ["interceptions lancées", "Int. lancées", ["int_p"]]},
@@ -292,7 +299,7 @@ function preparer(d, x) {
   const cols = d.cols || ["MIN", "PTS", "REB", "AST", "FG3M", "STL", "BLK", "TOV", "FGA", "FG3A", "FTA", "PF"], i = Object.fromEntries(cols.map((c, k) => [c, k + 2]));
   for (const j of d.j) j[3] = j[3].map(g => { const y = new Jeu(); y.push(...g); y.i = i; y.m = d.m[g[0]]; return y; });
   d.x = x; d.par = {};
-  d.m.forEach(m => { (d.par[m[1]] ||= []).push(m); (d.par[m[2]] ||= []).push(m); });
+  d.m.forEach((m, k) => { m.k = k; (d.par[m[1]] ||= []).push(m); (d.par[m[2]] ||= []).push(m); });
   return d;
 }
 const charger = x => demandes[x] ||= prendre(cfg(x).fichier || SOIR.f[x]).then(d => DS[x] = preparer(d, x)).catch(e => { delete demandes[x]; throw e; });
@@ -324,9 +331,65 @@ function defense(s) {                                // NBA : ce que chaque equi
 }
 const futurs = () => (X === "NBA" ? SOIR.m.map(m => [m.dom, m.ext, m.debut, "", sigle(m.dom), sigle(m.ext)]) : (SOIR.s || []).filter(m => m[0] === X).map(m => m.slice(1))).filter(m => m[2] > Date.now() / 1000 - 3 * 3600).sort((a, b) => a[2] - b[2]);
 const prochain = e => futurs().find(m => m[4] === e || m[5] === e);
-const blesse = nom => X === "NBA" && STATUT[SOIR.b[plat(nom)]] || "";
-const retour = nom => { const d = (SOIR.br || {})[plat(nom)]; return d && d >= auj() ? ", retour estimé " + jourMois(d) : ""; };
-const blesses = e => D.j.filter(j => j[2] === e && blesse(j[1])).map(j => [j, blesse(j[1])]);
+
+/* ------------------------------------------------------------------ absents : la composition officielle, sinon la liste des blesses et suspendus (soir.json), sinon les habitues qui manquaient au dernier match */
+const T = {};                                        // {sport|equipe: [numeros]} : les joueurs que l'on retire, gardes d'une page a l'autre
+const choisis = e => T[X + "|" + e] || [], choisir = (e, l) => { T[X + "|" + e] = l; };
+const equipeDe = g => g.m[g[1] ? 1 : 2], num = j => String(j[0]);
+function feuilles(e) {                               // match -> ceux qui ont joue pour cette equipe ; un match dont on n'a pas la feuille n'y est pas
+  if (!D.qui) {
+    const c = cfg(X).presence;
+    D.qui = new Map();
+    for (const j of D.j) for (const g of j[3]) if (!c || g.v(c)) {
+      const k = equipeDe(g), m = D.qui.get(k) || D.qui.set(k, new Map()).get(k);
+      (m.get(g[0]) || m.set(g[0], new Set()).get(g[0])).add(num(j));
+    }
+    for (const m of D.qui.values()) for (const [k, f] of m) if (f.size < 5) m.delete(k);
+  }
+  return D.qui.get(e) || new Map();
+}
+const compo = e => { const c = ((SOIR.c || {})[X] || {})[e]; return c && c[0] > Date.now() / 1000 - 3 * 3600 ? c : null; };
+const liste = e => X === "NBA" || ((SOIR.a || {})[X] || {})[e];
+function etat(j) {                                   // [statut, retour estime, motif], ou null
+  D.etats ||= new Map();
+  if (!D.etats.has(j)) D.etats.set(j, (() => {
+    if (X === "NBA") { const k = plat(j[1]), s = STATUT[SOIR.b[k]]; return s ? [s, (SOIR.br || {})[k] || "", ""] : null; }
+    const c = compo(j[2]), l = liste(j[2]), x = l && l.find(q => q[0] === j[0]);
+    if (c) return c[1].includes(j[0]) ? ["titulaire", "", ""] : c[2].includes(j[0]) ? ["remplaçant", "", ""] : ["absent", x ? x[3] : "", x ? x[4] : "pas dans le groupe"];
+    if (l) return x ? [x[2], x[3], x[4]] : null;
+    const F = feuilles(j[2]), n = [...F.keys()].sort((a, b) => b - a).findIndex(k => F.get(k).has(num(j)));
+    return n > 0 && n < 9 ? ["absent", "", n > 1 ? `n'a pas joué les ${n} derniers matchs` : "n'a pas joué le dernier match"] : null;
+  })());
+  return D.etats.get(j);
+}
+const direEtat = x => /^n'a pas/.test(x[2]) ? x[2] : [x[0], x[2], x[1] >= auj() && x[0] !== "probable" ? "retour estimé " + jourMois(x[1]) : ""].filter(Boolean).join(", ");
+const temps = j => { const C = cfg(X), g = j[3].filter(x => equipeDe(x) === j[2]), c = C.min || C.presence; return c ? moyenne(g.map(x => x.v(c)).filter(Boolean)) : g.filter(x => x.v("tit")).length; };
+function compte(j) {                                 // joue-t-il assez pour que son absence change quelque chose ? Un remplacant de 4 min ferait seulement perdre des matchs
+  const C = cfg(X), n = j[3].filter(x => equipeDe(x) === j[2]).length;
+  return n > 1 && temps(j) >= (C.seuil || (C.min ? 10 : C.presence ? 25 : Math.max(2, .3 * n)));
+}
+const effectif = e => D.j.filter(j => j[2] === e).map(j => [j, temps(j)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+const enEtat = (e, l, sauf) => effectif(e).filter(j => j !== sauf && etat(j) && l.includes(etat(j)[0]) && compte(j));
+const absentsDe = (e, sauf) => enEtat(e, ["absent", "très incertain"], sauf), incertainsDe = (e, sauf) => enEtat(e, ["incertain", "probable"], sauf);
+const signales = e => effectif(e).filter(j => etat(j) && !["titulaire", "remplaçant"].includes(etat(j)[0]) && (liste(e) || compte(j)));
+const retires = (e, sauf) => { const l = choisis(e); return l.length ? D.j.filter(j => j !== sauf && l.includes(num(j))).sort((a, b) => temps(b) - temps(a)) : []; };
+const sansEux = (e, l) => { const F = feuilles(e); return (D.par[e] || []).filter(m => F.has(m.k) && !l.some(j => F.get(m.k).has(num(j)))); };      // matchs de l'equipe ou aucun d'eux n'a joue
+const mention = j => { const x = etat(j); return x && !["titulaire", "remplaçant"].includes(x[0]) && (liste(j[2]) || compte(j)) ? ` <span class="petit">(${/^n'a pas/.test(x[2]) ? "absent la dernière fois" : x[0]})</span>` : ""; };
+const nommer = l => l.length > 3 ? `ces ${l.length} joueurs` : l.map(j => j[1]).join(", ").replace(/, ([^,]*)$/, " et $1");
+const muet = j => cfg(X).presence && !j[3].some(g => g.slice(2, -1).some(Boolean));      // NFL : defenseur ou homme de ligne, sans stat a montrer
+function blocAbsents(e, sauf) {                      // les boutons pour retirer des joueurs : ceux qui manquent en ce moment, puis n'importe quel autre
+  const mal = absentsDe(e, sauf), doute = incertainsDe(e, sauf), pris = choisis(e), autres = effectif(e).filter(j => j !== sauf && !mal.includes(j) && !doute.includes(j) && compte(j));
+  if (!feuilles(e).size || !mal.length && !doute.length && !autres.length) return "";
+  const tous = mal.length && mal.every(j => pris.includes(num(j))), nom = j => esc(j[1]) + (j[4] ? ` <small>${esc(j[4])}</small>` : "");
+  const loin = (X !== "NBA" && liste(e) || []).filter(q => q[2] === "absent" && !D.j.some(j => j[0] === q[0] && j[2] === e && j[3].length > 1)).map(q => q[1] + (q[4] ? ` (${q[4]})` : ""));      // blesses de longue date : aucun match a retirer
+  const puce = j => { const on = pris.includes(num(j)), x = etat(j); return `<button class="qui-manque ${on ? "on" : ""}" data-qui="${esc(num(j))}" aria-pressed="${on}">${esc(j[1])}<small>${esc([j[4], x && !["titulaire", "remplaçant"].includes(x[0]) ? direEtat(x) : ""].filter(Boolean).join(", ")) || "retiré"}</small></button>`; };
+  return `<div class="absents" data-eq="${esc(e)}"><h3>${sauf ? "Coéquipiers absents" : "Sans certains joueurs"}</h3>
+    <div class="rang">${mal.length ? `<button class="puce ${tous ? "on" : ""}" data-tous aria-pressed="${!!tous}">Absents maintenant (${mal.length})</button>` : ""}
+      ${autres.length ? `<select data-plus aria-label="Retirer un autre joueur"><option value="">${mal.length || doute.length ? "Un autre joueur…" : "Choisir un joueur…"}</option>${autres.filter(j => !pris.includes(num(j))).map(j => `<option value="${esc(num(j))}">${esc(j[1])}${j[4] ? ", " + esc(j[4]) : ""}</option>`).join("")}</select>` : ""}
+      ${pris.length ? `<button class="plus" style="margin:0" data-aucun>Tout remettre</button>` : ""}</div>
+    <div class="rang">${[...mal, ...doute, ...autres.filter(j => pris.includes(num(j)))].map(puce).join("")}</div>
+    <p class="note">${compo(e) ? "Composition officielle publiée." : liste(e) ? mal.length ? "" : loin.length ? "" : "Aucun joueur important n'est annoncé absent en ce moment." : `Pas de liste de blessés publique pour cette équipe : ${mal.length ? "ces habitués manquaient au dernier match, sans garantie pour le prochain." : "tous ses habitués ont joué le dernier match."}`}${loin.length ? ` Absents aussi, mais sans match récent : ${esc(loin.slice(0, 8).join(", "))}${loin.length > 8 ? ` et ${loin.length - 8} autres` : ""}.` : ""}</p></div>`;
+}
 
 /* ------------------------------------------------------------------ confrontations : cette saison (D.m) et celles d'avant (c-*.json, charge quand on en a besoin) */
 const CF = {}, dateLongue = d => jourMois(d) + " " + d.slice(0, 4);
@@ -374,8 +437,9 @@ function ouvrir(h) {
   const pro = prochain(j[2]), code = h.get("s"), s = C.stats[code] ? code : C.alias && C.alias[code] || C.defaut, l = parseFloat(h.get("l")), c = parseFloat(h.get("c")), i = h.get("i") === "moins" ? "moins" : "plus";
   const eq = e.includes(j[2]) && e.length > 1 ? e : pro ? [pro[4], pro[5]].filter(Boolean) : [];
   P = {j, s, l: isNaN(l) ? null : l, i, c: c > 1 ? c : null, b: SITE[h.get("b")] || "", alerte: !isNaN(l) && c > 1 ? {s, l, i} : null, adv: eq.find(x => x !== j[2]) || null, dom: eq.length ? eq[0] === j[2] : null,
-       pro: eq.length ? pro : null, vue: "20", sans: "", min: 0, tout: false, g: j[3], old: [], eq};
+       pro: eq.length ? pro : null, vue: "20", min: 0, tout: false, g: j[3], old: [], eq};
   if (P.l === null) ligneParDefaut();
+  if (retires(j[2], j).length) P.vue = "sans";
   ajouterAvant();
   peindreFiche();
 }
@@ -392,51 +456,40 @@ function vues() {                                    // [cle, nom, matchs]
   if (g.length > 5) r.push(["saison", X === "NBA" || X === "Foot US" ? "Cette saison" : "Tous ses matchs", g], ["dom", "À domicile", g.filter(x => x[1])], ["ext", "À l'extérieur", g.filter(x => !x[1])]);
   if (P.adv) r.push(["adv", "Contre " + court(P.adv), [...P.old, ...P.g].filter(x => garde(x) && adv(x) === P.adv)]);
   if (P.old.length) r.push(["avant", "Saison " + AV[X].saison, P.old.filter(garde)]);
-  if (P.sans) {
-    const l = privesDe(P.sans);
-    if (l.length > 1) r.unshift(...l.slice(0, 6).map(c => ["sans" + c[0], "Sans " + c[1], sansEux(g, [c])]));
-    if (l.length) r.unshift(["sans", l.length > 1 ? "Sans eux tous" : "Sans " + l[0][1], sansEux(g, l)]);
-  }
+  const l = retires(P.j[2], P.j);
+  if (l.length > 1) r.unshift(...l.slice(0, 6).map(c => ["sans" + c[0], "Sans " + c[1], sansSes(g, [c])]));
+  if (l.length) r.unshift(["sans", l.length > 1 ? "Sans eux tous" : "Sans " + l[0][1], sansSes(g, l)]);
   return r.filter(x => x[2].length);
 }
-const temps = x => moyenne(x[3].map(g => g.v(cfg(X).min)));
-const coequipiers = () => D.j.filter(x => x[2] === P.j[2] && x[0] !== P.j[0]).sort((a, b) => temps(b) - temps(a));
-const absents = () => coequipiers().filter(x => ["absent", "très incertain"].includes(blesse(x[1])) && temps(x) >= 10);      // un remplacant qui joue 4 min ne change rien, et ferait perdre des matchs
-const privesDe = v => v === "tous" ? absents() : D.j.filter(x => String(x[0]) === v);
-const sansEux = (g, l) => { const la = new Set(l.flatMap(c => c[3].map(x => x[0]))); return g.filter(x => !la.has(x[0])); };
+const sansSes = (g, l) => { const F = feuilles(P.j[2]); return g.filter(x => equipeDe(x) === P.j[2] && F.has(x[0]) && !l.some(j => F.get(x[0]).has(num(j)))); };      // ses matchs ou aucun d'eux n'a joue
 const compter = r => { r = r.filter(x => x !== null); const n = r.filter(Boolean).length; return [n, r.length, r.length ? n / r.length : 0]; };
 const jauges = (V, seuil, vue) => `<div class="taux">${V.map(([k, nom, r]) => { const [n, t, x] = compter(r); return `<button class="t ${k === vue ? "on" : ""}" data-v="${k}"><span>${esc(nom)}</span><small>${n} sur ${t}</small>
     <span class="jauge" style="overflow:visible;padding:0"><i style="width:${100 * x}%"></i>${seuil ? `<u style="left:${100 * seuil}%"></u>` : ""}</span><b class="${seuil ? x > seuil ? "bon" : "mal" : ""}">${n1(100 * x, 0)} %</b></button>`; }).join("")}</div>`;
 
 function peindreFiche() {
-  const C = cfg(X), j = P.j, s = C.stats[P.s], st = blesse(j[1]), V = vues(), alerte = P.c && P.alerte && P.alerte.s === P.s && P.alerte.l === P.l && P.alerte.i === P.i, seuil = alerte ? 1 / P.c : null;
+  const C = cfg(X), j = P.j, s = C.stats[P.s], st = etat(j), V = vues(), alerte = P.c && P.alerte && P.alerte.s === P.s && P.alerte.l === P.l && P.alerte.i === P.i, seuil = alerte ? 1 / P.c : null;
   if (!V.some(x => x[0] === P.vue)) P.vue = (V.find(x => x[0] === "saison") || V.find(x => x[0] === "5") || V[0] || [""])[0];
-  const mal = C.complet ? absents() : [], doute = C.complet ? coequipiers().filter(x => blesse(x[1]) && !mal.includes(x) && temps(x) >= 10) : [], cop = C.complet ? coequipiers().filter(x => x[3].length > 4 && temps(x) >= 14 && !blesse(x[1])) : [];
-  const choix_ = x => `<option value="${x[0]}" ${P.sans === String(x[0]) ? "selected" : ""}>${esc(x[1])}</option>`, sansL = P.sans ? privesDe(P.sans) : [], sansN = sansL.length ? sansEux(P.g, sansL).length : 0;
-  const def = C.complet && P.adv && P.s !== "MIN" ? defense(P.s) : null, rg = def ? def.findIndex(x => x[0] === P.adv) : -1;
-  const autres = [[j[2], blesses(j[2]).filter(x => x[0][0] !== j[0])], [P.adv, P.adv ? blesses(P.adv) : []]].filter(x => x[1].length);
+  const sansL = retires(j[2], j), sansN = sansL.length ? sansSes(P.g, sansL).length : 0;
+  const def = X === "NBA" && P.adv && P.s !== "MIN" ? defense(P.s) : null, rg = def ? def.findIndex(x => x[0] === P.adv) : -1;
+  const autres = [j[2], P.adv].filter(Boolean).map(e => [e, signales(e).filter(x => x !== j)]).filter(x => x[1].length);
   page(`
   <div class="qui">${blason(j[2], true)}<h1>${esc(j[1])}</h1>
     <p>${aEquipe(j[2])}${P.adv ? `, ${P.dom ? "à domicile contre" : "chez"} ${aEquipe(P.adv)}${P.pro ? " " + quand(P.pro[2]) : ""}` : ""}</p></div>
-  ${st ? `<p class="attention">Annoncé ${st} dans le dernier rapport de blessures.</p>` : ""}
+  ${st ? `<p class="${st[0] === "titulaire" ? "note" : "attention"}">${st[0] === "titulaire" ? "<b>Titulaire</b> dans la composition officielle." : st[0] === "remplaçant" ? "Remplaçant dans la composition officielle." : /^n'a pas/.test(st[2]) ? esc(j[1]) + " " + st[2] + " de son équipe." : `Annoncé ${esc(direEtat(st))}.`}</p>` : ""}
   ${alerte ? bandeau(`${P.i === "plus" ? "Plus" : "Moins"} de ${n1(P.l)} ${s[0]}`, P.c, P.b) : ""}
   <div class="stats" role="tablist">${Object.entries(C.stats).map(([k, x]) => `<button role="tab" data-s="${k}" class="${k === P.s ? "on" : ""}" aria-selected="${k === P.s}">${x[1]}</button>`).join("")}</div>
   <div class="reglage">
     <div class="sens"><button data-i="plus" class="${P.i === "plus" ? "on" : ""}">Plus de</button><button data-i="moins" class="${P.i === "moins" ? "on" : ""}">Moins de</button></div>
     <div class="pas-a-pas"><button data-l="-1" aria-label="Baisser la ligne">−</button><input id="ligne" inputmode="decimal" value="${n1(P.l)}" aria-label="Ligne"><button data-l="1" aria-label="Monter la ligne">+</button></div>
-    ${cop.length || mal.length ? `<label>Coéquipier absent <select id="sans"><option value="">peu importe</option>
-      ${mal.length > 1 ? `<option value="tous" ${P.sans === "tous" ? "selected" : ""}>Tous les absents du moment (${mal.length})</option>` : ""}
-      ${mal.length ? `<optgroup label="Absents en ce moment">${mal.map(choix_).join("")}</optgroup>` : ""}${doute.length ? `<optgroup label="Incertains">${doute.map(choix_).join("")}</optgroup>` : ""}
-      ${cop.length ? `<optgroup label="${mal.length ? "Les autres" : "Personne d'absent en ce moment"}">${cop.map(choix_).join("")}</optgroup>` : ""}</select></label>` : ""}
-    ${mal.length ? `<button class="puce ${P.sans === "tous" || mal.length === 1 && P.sans === String(mal[0][0]) ? "on" : ""}" data-abs="${mal.length > 1 ? "tous" : mal[0][0]}" aria-pressed="${P.sans === "tous"}">Absents maintenant</button>` : ""}
     ${C.min ? `<label>Minutes <select id="min">${[0, 10, 15, 20, 25, 30].map(m => `<option value="${m}" ${m === P.min ? "selected" : ""}>${m ? m + " et plus" : "toutes"}</option>`).join("")}</select></label>` : ""}
   </div>
-  ${sansL.length ? `<p class="note">${P.sans === "tous" ? `Absents en ce moment : ${sansL.map(x => `<b>${esc(x[1])}</b>${retour(x[1]).replace(/^, (.*)$/, " ($1)")}`).join(", ")}. ` : ""}${sansN ? `${esc(j[1])} a joué <b>${s_(sansN, "match")}</b> cette saison sans ${sansL.length > 1 ? "aucun d'eux" : esc(sansL[0][1])}${sansN < 5 ? " : c'est peu, à prendre avec prudence" : ""}.`
-    : `${esc(j[1])} n'a joué aucun match cette saison sans ${sansL.length > 1 ? "eux tous à la fois : regarde chacun à part" : esc(sansL[0][1])}.`}</p>` : ""}
+  ${blocAbsents(j[2], j)}
+  ${sansL.length ? `<p class="note">${sansN ? `${esc(j[1])} a joué <b>${s_(sansN, "match")}</b> sans ${sansL.length > 1 ? "aucun d'eux" : esc(sansL[0][1])}${X === "NBA" || X === "Foot US" ? " cette saison" : ", parmi ceux dont on a la feuille"}${sansN < 5 ? " : c'est peu, à prendre avec prudence" : ""}.`
+    : `${esc(j[1])} n'a joué aucun match ${X === "NBA" || X === "Foot US" ? "cette saison " : ""}sans ${sansL.length > 1 ? "eux tous à la fois : regarde chacun à part" : esc(sansL[0][1])}.`}</p>` : ""}
   ${jauges(V.map(([k, n, l]) => [k, n, l.map(passe)]), seuil, P.vue)}
   <div class="graphe" id="graphe"></div><p id="detail"></p>
   ${rg >= 0 ? `<h2>L'adversaire</h2><p class="note" style="margin:0">${esc(nomEq(P.adv))} laisse <b>${n1(def[rg][1])} ${s[0]}</b> par match à l'équipe d'en face, contre ${n1(moyenne(def.map(x => x[1])))} en moyenne en NBA. C'est la <b>${rg + 1}${rg ? "e" : "re"} équipe la plus généreuse</b> sur ${def.length}.</p>` : ""}
-  ${autres.length ? `<h2>Absents et incertains</h2>${autres.map(([e, l]) => `<p class="note"><b>${esc(nomEq(e))}</b> : ${l.map(([x, y]) => `<a href="${lienJ(x)}">${esc(x[1])}</a> (${y}${retour(x[1])})`).join(", ")}</p>`).join("")}` : ""}
+  ${autres.length ? `<h2>Absents et incertains</h2>${autres.map(([e, l]) => `<p class="note"><b>${esc(nomEq(e))}</b> : ${l.map(x => `<a href="${lienJ(x)}">${esc(x[1])}</a> (${esc(direEtat(etat(x)))})`).join(", ")}</p>`).join("")}` : ""}
   ${C.feuille ? moyennesJoueur() : ""}
   <h2>Ses matchs</h2><div class="bord" id="matchs"></div>
   ${P.adv ? `<p class="note"><a href="${q({d: P.dom ? j[2] : P.adv, e: P.dom ? P.adv : j[2], v: "match"})}">Voir les derniers résultats des deux équipes</a></p>` : ""}`);
@@ -500,16 +553,17 @@ function rejouer(m, e, cote) {                       // e : l'equipe regardee ; 
 function peindreMatch(ou = "#page") {
   const camps = [[Q.d, "1", Q.nd], [Q.e, "2", Q.ne]], pro = Q.d && prochain(Q.d), seuil = Q.c ? 1 / Q.c : null, U = cfg(X).unite;
   const bloc = ([e, cote, nom], k) => {
-    const l = e ? (D.par[e] || []).slice(-20) : [], R = l.map(m => rejouer(m, e, cote)), ok = R.filter(Boolean).length, r = R.map(x => x && x.g);
-    const V = [[5, "5 derniers"], [10, "10 derniers"], [20, "20 derniers"]].filter(([n]) => n === 5 || l.length > n / 2 && l.length > 5).map(([n, t]) => [String(n), l.length < n ? s_(l.length, "dernier") : t, r.slice(-n)]);
+    const sansL = e ? retires(e) : [], F = e ? feuilles(e) : null, sansTous = sansL.length ? sansEux(e, sansL) : [], l = !e ? [] : sansTous.length ? sansTous : (D.par[e] || []).slice(-20), R = l.map(m => rejouer(m, e, cote)), ok = R.filter(Boolean).length, r = R.map(x => x && x.g);
+    const refaits = ms => ms.map(m => rejouer(m, e, cote)).filter(Boolean).map(x => x.g), la = sansL.length ? refaits(D.par[e].filter(m => F.has(m.k) && sansL.every(j => F.get(m.k).has(num(j))))) : [];
+    const V = sansL.length ? [["s", sansL.length > 1 ? "Sans eux tous" : "Sans " + sansL[0][1], sansTous.length ? r : []], ...(sansL.length > 1 ? sansL.slice(0, 8).map(j => ["s" + num(j), "Sans " + j[1], refaits(sansEux(e, [j]))]) : []), ["a", sansL.length > 1 ? "Avec eux tous" : "Avec lui", la]].filter(x => x[2].length) : [[5, "5 derniers"], [10, "10 derniers"], [20, "20 derniers"]].filter(([n]) => n === 5 || l.length > n / 2 && l.length > 5).map(([n, t]) => [String(n), l.length < n ? s_(l.length, "dernier") : t, r.slice(-n)]);
     const chiffre = R.some(x => x && x.v !== undefined);
-    return `<section class="camp"><h2>${e ? blason(e) : ""}${e ? aEquipe(e) : esc(nom || "")}</h2>${!l.length ? `<p class="note">Aucun résultat encore. ${X === "NBA" ? "" : "Son championnat n'est pas dans nos sources : je note ses scores au fur et à mesure."}</p>`
+    return `<section class="camp"><h2>${e ? blason(e) : ""}${e ? aEquipe(e) : esc(nom || "")}</h2>${e ? blocAbsents(e) : ""}${sansL.length && !sansTous.length ? `<p class="note">Aucun match sans ${sansL.length > 1 ? "eux tous à la fois" : esc(sansL[0][1])}${X === "NBA" || X === "Foot US" ? "" : ", parmi ceux dont on a la feuille"}. ${sansL.length > 1 ? "Voici chacun à part, puis" : "Voici"} tous les derniers matchs.</p>` : ""}${!l.length ? `<p class="note">Aucun résultat encore. ${X === "NBA" ? "" : "Son championnat n'est pas dans nos sources : je note ses scores au fur et à mesure."}</p>`
       : `${ok ? jauges(V, seuil, "") : ""}${chiffre ? `<div class="graphe" data-camp="${k}"></div>` : ""}
-      <div class="bord"><table><thead><tr><th>Match</th><th>Score</th>${ok ? "<th>Pari</th>" : `<th>Total</th>`}</tr></thead><tbody>${[...l].reverse().slice(0, 10).map((m, i) => { const x = R[l.length - 1 - i], s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
+      ${sansTous.length ? `<p class="note"><b>${s_(l.length, "match")}</b> sans ${esc(nommer(sansL))} : ${n1(moyenne(l.map(m => m[1] === e ? m[3] : m[4])))} ${U} marqués et ${n1(moyenne(l.map(m => m[1] === e ? m[4] : m[3])))} encaissés en moyenne.</p>` : ""}<div class="bord"><table><thead><tr><th>Match</th><th>Score</th>${ok ? "<th>Pari</th>" : `<th>Total</th>`}</tr></thead><tbody>${[...l].reverse().slice(0, 10).map((m, i) => { const x = R[l.length - 1 - i], s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
         return `<tr><td>${jourMois(m[0])}, ${m[1] === e ? "contre" : "chez"} ${esc(nomEq(m[1] === e ? m[2] : m[1]))}</td><td><span class="pastille ${s[0] > s[1] ? "g" : s[0] < s[1] ? "p" : "n"}" title="${s[0] > s[1] ? "victoire" : s[0] < s[1] ? "défaite" : "nul"}">${s[0]}-${s[1]}</span></td>
         ${ok ? `<td class="${!x || x.g === null ? "" : x.g ? "oui" : "non"}">${!x ? "" : x.v !== undefined ? x.v : x.g === null ? "remboursé" : x.g ? "gagné" : "perdu"}</td>` : `<td>${s[0] + s[1]}</td>`}</tr>`; }).join("")}</tbody></table></div>`}</section>`;
   };
-  const js = [Q.d, Q.e].filter(Boolean).map(e => D.j.filter(j => j[2] === e && j[3].length > 1).map(j => [j, moyenne(j[3].slice(-10).map(g => valeur(cfg(X).defaut, g)))]).sort((a, b) => b[1] - a[1]).slice(0, 8).filter(x => x[1] > 0)).flat();
+  const js = [Q.d, Q.e].filter(Boolean).map(e => D.j.filter(j => j[2] === e && j[3].length > 1 && !muet(j)).map(j => [j, moyenne(j[3].slice(-10).map(g => valeur(cfg(X).defaut, g)))]).sort((a, b) => b[1] - a[1]).slice(0, 8).filter(x => x[1] > 0)).flat();
   const h = `${ou === "#page" ? `<div class="qui" style="grid-template-columns:1fr"><h1>${esc(Q.nd || nomEq(Q.d))} – ${esc(Q.ne || nomEq(Q.e))}</h1><p>${pro && [pro[4], pro[5]].includes(Q.e) ? quand(pro[2])[0].toUpperCase() + quand(pro[2]).slice(1) : ""}</p></div>` : ""}
     ${Q.n ? bandeau(Q.n, Q.c, Q.b) : ""}${Q.f && !camps.some(([e]) => e) ? "" : Q.n && !camps.some(([e, c]) => e && (D.par[e] || []).some(m => rejouer(m, e, c))) ? `<p class="note">Ce pari-là ne se vérifie pas avec les scores seuls : voici les derniers résultats.</p>` : ""}
     ${Q.d && Q.e ? `<h2>Leurs confrontations</h2><div id="face" data-b="${esc(Q.e)}"></div>` : ""}
@@ -519,7 +573,7 @@ function peindreMatch(ou = "#page") {
   $(ou).innerHTML = h;
   montrerCF(Q.d, Q.e);
   document.querySelectorAll("[data-camp]").forEach(z => {
-    const [e, cote] = camps[+z.dataset.camp], l = D.par[e].slice(-(z.clientWidth < 360 ? 10 : 15)).map(m => [m, rejouer(m, e, cote)]).filter(x => x[1]);
+    const [e, cote] = camps[+z.dataset.camp], sans = retires(e).length ? sansEux(e, retires(e)) : [], l = (sans.length ? sans : D.par[e]).slice(-(z.clientWidth < 360 ? 10 : 15)).map(m => [m, rejouer(m, e, cote)]).filter(x => x[1]);
     const quoi = Q.f === "tot" ? "au total" : (Q.f === "tt1") === (cote === "1") ? "marqués" : "encaissés";
     barres(z, `<b style="color:var(--encre)">${U[0].toUpperCase() + U.slice(1)} ${quoi}</b>`, l.map(([m, x]) => ({v: x.v, g: x.g, adv: "", d: m[0]})), Q.l);
   });
@@ -527,7 +581,7 @@ function peindreMatch(ou = "#page") {
 
 /* ------------------------------------------------------------------ basket : le tableau des moyennes (matchs, minutes, points, passes, rebonds, interceptions, contres, tirs reussis / tentes). l : [[cle du match, [les 12 colonnes]]] */
 const ENTETE = `<tr><th></th>${[["G", "Matchs joués"], ["Min", "Minutes"], ["Pts", "Points"], ["Ast", "Passes"], ["Reb", "Rebonds"], ["Stl", "Interceptions"], ["Blk", "Contres"], ["FG", "Tirs réussis / tentés"], ["FG%", "Réussite aux tirs"], ["3P", "Tirs à 3 points réussis / tentés"], ["3P%", "Réussite à 3 points"], ["FT", "Lancers francs réussis / tentés"], ["FT%", "Réussite aux lancers francs"]].map(([a, b]) => `<th title="${b}">${a}</th>`).join("")}</tr>`;
-const equipeDe = g => g.m[g[1] ? 1 : 2], ligneDe = g => cfg(X).feuille.map(c => g.v(c));
+const ligneDe = g => cfg(X).feuille.map(c => g.v(c));
 const somme = l => l.reduce((a, b) => a.map((x, i) => x + b[i]), Array(12).fill(0));
 function cellules(n, t, total) {                     // n matchs, t : les 12 sommes
   const v = x => n1(total ? x : x / n), taux = (a, b) => b ? n1(100 * a / b) + " %" : "–", vu = "FGM" in P0() || "fgm" in P0();
@@ -549,31 +603,56 @@ function moyennesEquipe(e) {
   const js = D.j.filter(j => j[2] === e).map(j => [j, j[3].filter(g => ici.has(g[0]) && equipeDe(g) === e).map(ligneDe)]).filter(x => x[1].length).map(([j, l]) => [j, l.length, somme(l)]).sort((a, b) => b[2][0] / b[1] - a[2][0] / a[1]);
   return `<div class="duree"><h2>Moyennes de l'équipe</h2><div class="sens" role="group" aria-label="Période">${[[0, "Saison"], [10, "10 derniers"], [5, "5 derniers"]].map(([n, x]) => `<button data-n="${n}" class="${n === duree ? "on" : ""}">${x}</button>`).join("")}</div></div>
   <div class="bord moy"><table><thead>${ENTETE}</thead><tbody><tr><td>Total</td>${cellules(l.length, t, true)}</tr><tr><td>Moyenne / match</td>${cellules(l.length, t)}</tr></tbody></table></div>
-  <h2>Moyennes des joueurs</h2><div class="bord moy"><table><thead>${ENTETE}</thead><tbody>${js.map(([j, n, t]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a>${blesse(j[1]) ? ` <span class="petit">(${blesse(j[1])})</span>` : ""}</td>${cellules(n, t)}</tr>`).join("")}</tbody></table></div>`;
+  <h2>Moyennes des joueurs</h2><div class="bord moy"><table><thead>${ENTETE}</thead><tbody>${js.map(([j, n, t]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a>${mention(j)}</td>${cellules(n, t)}</tr>`).join("")}</tbody></table></div>`;
 }
 function moyennesJoueur() {
-  const g = P.g, l = [["Saison", g], ["10 derniers", g.length > 10 ? g.slice(-10) : []], ["5 derniers", g.length > 5 ? g.slice(-5) : []], [P.adv ? "Contre " + court(P.adv) : "", P.adv ? [...P.old, ...g].filter(x => adv(x) === P.adv) : []], [P.sans ? privesDe(P.sans).length > 1 ? "Sans les absents" : "Sans " + privesDe(P.sans)[0][1] : "", P.sans ? sansEux(g, privesDe(P.sans)) : []], ["Saison " + (P.old.length ? AV[X].saison : ""), P.old]].filter(x => x[1].length);
+  const g = P.g, sansL = retires(P.j[2], P.j), l = [["Saison", g], ["10 derniers", g.length > 10 ? g.slice(-10) : []], ["5 derniers", g.length > 5 ? g.slice(-5) : []], [P.adv ? "Contre " + court(P.adv) : "", P.adv ? [...P.old, ...g].filter(x => adv(x) === P.adv) : []], [sansL.length > 1 ? "Sans eux tous" : sansL.length ? "Sans " + sansL[0][1] : "", sansL.length ? sansSes(g, sansL) : []], ["Saison " + (P.old.length ? AV[X].saison : ""), P.old]].filter(x => x[1].length);
   return l.length ? `<h2>Ses moyennes</h2><div class="bord moy"><table><thead>${ENTETE}</thead><tbody>${l.map(([n, l]) => `<tr><td>${esc(n)}</td>${cellules(l.length, somme(l.map(ligneDe)))}</tr>`).join("")}</tbody></table></div>` : "";
 }
 const moyennesMatch = l => { l = l.filter(Boolean).map(e => [e, parEquipe(e)]).filter(x => x[1].length); return l.length ? `<h2>Moyennes de la saison</h2><div class="bord moy"><table><thead>${ENTETE}</thead><tbody>${l.map(([e, F]) => `<tr><td>${aEquipe(e)}</td>${cellules(F.length, somme(F.map(x => x[1])))}</tr>`).join("")}</tbody></table></div>` : ""; };
+
+/* ------------------------------------------------------------------ une equipe avec et sans certains joueurs : ses scores, puis ce que font les autres */
+let tousSans = false;
+function bilanSans(e) {
+  const l = retires(e), F = feuilles(e), U = cfg(X).unite;
+  if (!l.length) return "";
+  const s = sansEux(e, l), vus = (D.par[e] || []).filter(m => F.has(m.k)), a = vus.filter(m => l.every(j => F.get(m.k).has(num(j)))), pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
+  const ligne = (nom, ms) => { const p = ms.map(pts), v = p.filter(([x, y]) => x > y).length; return `<tr><td>${esc(nom)}</td><td>${ms.length}</td>${ms.length ? `<td><b>${n1(moyenne(p.map(x => x[0])))}</b></td><td>${n1(moyenne(p.map(x => x[1])))}</td><td>${n1(moyenne(p.map(([x, y]) => x + y)))}</td><td>${v} sur ${ms.length}</td>` : "<td>–</td><td>–</td><td>–</td><td>–</td>"}</tr>`; };
+  const un = l.length === 1, diff = s.length && a.length ? moyenne(s.map(m => pts(m)[0])) - moyenne(a.map(m => pts(m)[0])) : 0;
+  return `${s.length ? `<p class="note"><b>${esc(court(e))}</b> marque ${s.length > 1 ? "en moyenne " : ""}<b>${n1(moyenne(s.map(m => pts(m)[0])))} ${U}</b> sans ${esc(nommer(l))}${a.length ? `, contre ${n1(moyenne(a.map(m => pts(m)[0])))} quand ${un ? "il joue" : "ils jouent tous"} (${diff >= 0 ? "+" : "−"}${n1(Math.abs(diff))})` : ""}.${s.length < 5 ? ` Sur ${s_(s.length, "match")} seulement : à prendre avec prudence.` : ""}</p>`
+      : `<p class="note">Aucun match sans ${un ? esc(l[0][1]) : "eux tous à la fois"}${X === "NBA" || X === "Foot US" ? " cette saison" : " parmi ceux dont on a la feuille"}${un ? "." : " : regarde chacun à part."}</p>`}
+    <div class="bord"><table><thead><tr><th></th><th>Matchs</th><th>Marqués</th><th>Encaissés</th><th>Total</th><th>Victoires</th></tr></thead><tbody>
+    ${ligne(un ? "Sans " + l[0][1] : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + j[1], sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}</tbody></table></div>${s.length && a.length > 1 ? autresSans(e, l, s, a) : ""}`;
+}
+function autresSans(e, l, s, a) {                    // ce que les autres font de plus ou de moins dans ces matchs-la
+  const C = cfg(X), ks = new Set(s.map(m => m.k)), ka = new Set(a.map(m => m.k)), M_ = C.moyennes, val = (c, g) => C.stats[c] ? valeur(c, g) : g.v(c), r = M_.indexOf(C.defaut);
+  const nom = c => C.stats[c] ? (C.table.find(t => t[1] === c) || [C.stats[c][1]])[0] : "Min";
+  const js = D.j.filter(j => j[2] === e && !l.includes(j) && !muet(j)).map(j => { const g = j[3].filter(g => equipeDe(g) === e), x = g.filter(g => ks.has(g[0])), y = g.filter(g => ka.has(g[0])); return [j, x.length, M_.map(c => [moyenne(x.map(g => val(c, g))), moyenne(y.map(g => val(c, g)))]), y.length]; })
+    .filter(([j, n, , m]) => n && m > 1 && compte(j)).sort((x, y) => (y[2][r][0] - y[2][r][1]) - (x[2][r][0] - x[2][r][1]));
+  if (!js.length) return "";
+  const n = tousSans ? js.length : 10;
+  return `<h2>Ce que font les autres dans ces matchs</h2><div class="bord moy"><table><thead><tr><th>Joueur</th><th>Matchs</th>${M_.map(c => `<th>${nom(c)}</th>`).join("")}</tr></thead><tbody>${js.slice(0, n).map(([j, k, v]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a></td><td>${k}</td>${v.map(([x, y]) => { const d = x - y; return `<td>${n1(x)}${Math.abs(d) >= .05 ? `<span class="${d > 0 ? "bon" : "mal"}">${d > 0 ? "+" : "−"}${n1(Math.abs(d))}</span>` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="note">À côté de chaque moyenne : la différence avec les matchs où ${l.length > 1 ? "ils jouaient tous" : `${esc(l[0][1])} jouait`}. Classés par ${C.stats[C.defaut][0]} en plus.</p>${js.length > n ? `<button class="plus" data-tous-sans>Voir les ${js.length} joueurs</button>` : ""}`;
+}
 
 /* ------------------------------------------------------------------ une equipe, l'accueil */
 let E = {e: null, contre: null};                     // l'adversaire choisi dans « Confrontations »
 function peindreEquipe(e) {
   const C = cfg(X), pro = prochain(e), o = pro && (pro[4] === e ? pro[5] : pro[4]), n = X === "Football" || X === "Rugby" ? 5 : 10, M_ = C.moyennes;
   const val = (c, g) => C.stats[c] ? valeur(c, g) : g.v(c), nom = c => C.stats[c] ? (C.table.find(t => t[1] === c) || [C.stats[c][1]])[0] : "Min";
-  const l = D.j.filter(j => j[2] === e).map(j => { const g = j[3].slice(-n); return [j, ...M_.map(c => moyenne(g.map(x => val(c, x))))]; }).sort((a, b) => C.min ? b[1] - a[1] : b[0][3].length - a[0][3].length || b[1] - a[1]);
+  const l = D.j.filter(j => j[2] === e && !muet(j)).map(j => { const g = j[3].slice(-n); return [j, ...M_.map(c => moyenne(g.map(x => val(c, x))))]; }).sort((a, b) => C.min ? b[1] - a[1] : b[0][3].length - a[0][3].length || b[1] - a[1]);
   const m = [...(D.par[e] || [])].reverse().slice(0, 10), contre = adversaires(e);
   if (o && !contre.includes(o)) contre.push(o);
   contre.sort((a, b) => nomEq(a).localeCompare(nomEq(b)));
   const face = contre.includes(E.contre) && E.e === e ? E.contre : o || (m[0] ? m[0][1] === e ? m[0][2] : m[0][1] : null);
   E = {e, contre: face};
   page(`<div class="qui">${blason(e, true)}<h1>${esc(nomEq(e))}</h1><p>${o ? `${pro[4] === e ? "Reçoit" : "Va chez"} ${aEquipe(o)}, ${quand(pro[2])}. <a href="${q({d: pro[4], e: pro[5], v: "match"})}">Voir les deux équipes</a>` : pro ? `${esc(pro[0])} – ${esc(pro[1])}, ${quand(pro[2])}` : "Pas de match annoncé"}</p></div>
+  ${blocAbsents(e)}${bilanSans(e)}
   ${face ? `<div class="duree"><h2>Confrontations</h2><div class="reglage" style="margin:0"><label>contre <select id="contre">${contre.map(k => `<option value="${esc(k)}" ${k === face ? "selected" : ""}>${esc(nomEq(k))}${k === o ? " (prochain match)" : ""}</option>`).join("")}</select></label></div></div><div id="face" data-b="${esc(face)}"></div>` : ""}
   ${C.feuille ? moyennesEquipe(e) : ""}
   ${m.length ? `<h2>Derniers résultats</h2><div class="bord"><table><tbody>${m.map(m => { const s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]]; return `<tr><td>${jourMois(m[0])}, ${m[1] === e ? "contre" : "chez"} ${m[1] === e ? aEquipe(m[2]) : aEquipe(m[1])}</td><td><span class="pastille ${s[0] > s[1] ? "g" : s[0] < s[1] ? "p" : "n"}">${s[0]}-${s[1]}</span></td></tr>`; }).join("")}</tbody></table></div>` : `<p class="note">Aucun résultat encore : je note ses scores au fur et à mesure.</p>`}
   ${l.length && !C.feuille ? `<h2>Les joueurs, moyennes sur leurs ${n} derniers matchs</h2><div class="bord"><table><thead><tr><th>Joueur</th>${M_.map(c => `<th>${nom(c)}</th>`).join("")}</tr></thead><tbody>${
-    l.map(([j, ...m]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a>${blesse(j[1]) ? ` <span class="petit">(${blesse(j[1])})</span>` : ""}</td>${m.map(x => `<td>${n1(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}`);
+    l.map(([j, ...m]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a>${mention(j)}</td>${m.map(x => `<td>${n1(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}`);
   montrerCF(e, face);
 }
 function accueil() {
@@ -618,6 +697,13 @@ $("#page").addEventListener("click", e => {
   if (!b || e.target.closest("a")) return;
   if (b.matches("tr.lien")) return void (location.hash = b.dataset.h);
   if (b.dataset.n) { duree = +b.dataset.n; return aller(); }
+  const z = b.closest(".absents");
+  if (z && (b.dataset.qui || "tous" in b.dataset || "aucun" in b.dataset)) {
+    const e = z.dataset.eq, l = choisis(e), mal = absentsDe(e, P && P.j).map(num);
+    choisir(e, b.dataset.qui ? l.includes(b.dataset.qui) ? l.filter(x => x !== b.dataset.qui) : [...l, b.dataset.qui] : "aucun" in b.dataset ? [] : mal.every(x => l.includes(x)) ? l.filter(x => !mal.includes(x)) : [...new Set([...l, ...mal])]);
+    return refaire();
+  }
+  if ("tousSans" in b.dataset) { tousSans = true; return refaire(); }
   if (b.dataset.cf) { toutes = b.dataset.cf; const [x, y] = toutes.split("|"); return montrerCF(x, y); }
   if (!P) return;
   if (b.dataset.k) return montrerMatch(+b.dataset.k);
@@ -626,23 +712,27 @@ $("#page").addEventListener("click", e => {
   if (b.dataset.i) P.i = b.dataset.i;
   if (b.dataset.l) P.l = Math.max(.5, Math.floor(P.l) + .5 + (P.l % 1 === .5 ? +b.dataset.l : 0));
   if (b.dataset.v) P.vue = b.dataset.v;
-  if (b.dataset.abs) { P.sans = P.sans === b.dataset.abs ? "" : b.dataset.abs; P.vue = P.sans ? "sans" : "20"; }
   peindreFiche();
 });
 $("#page").addEventListener("pointerover", e => { const b = e.target.closest("#graphe g.b"); if (b && e.pointerType === "mouse") montrerMatch(+b.dataset.k); });
 $("#page").addEventListener("change", e => {
+  if ("plus" in e.target.dataset && e.target.value) { const k = e.target.closest(".absents").dataset.eq; choisir(k, [...choisis(k), e.target.value]); return refaire(); }
   if (e.target.id === "contre") { E.contre = e.target.value; $("#face").dataset.b = E.contre; return montrerCF(E.e, E.contre); }
   if (!P) return;
   if (e.target.id === "ligne") { const x = parseFloat(e.target.value.replace(",", ".")); if (x >= 0) P.l = x; }
-  if (e.target.id === "sans") { P.sans = e.target.value; P.vue = P.sans ? "sans" : "20"; }
   if (e.target.id === "min") P.min = +e.target.value;
   peindreFiche();
 });
+function refaire() {                                 // un joueur retire ou remis : la meme page, a la meme hauteur
+  if (P) { P.vue = retires(P.j[2], P.j).length ? "sans" : "20"; return peindreFiche(); }
+  const y = scrollY;
+  aller().then(() => scrollTo(0, y));
+}
 let choix = 0;
 function chercher() {
   const x = plat($("#q").value), u = $("#trouves");
   if (!x || !D) return void (u.hidden = true);
-  const eq = Object.keys(D.eq).filter(e => plat(nomEq(e)).includes(x) || e.toLowerCase() === x).slice(0, 5), js = D.j.filter(j => plat(j[1]).includes(x)).sort((a, b) => b[3].length - a[3].length).slice(0, 12);
+  const eq = Object.keys(D.eq).filter(e => plat(nomEq(e)).includes(x) || e.toLowerCase() === x).slice(0, 5), js = D.j.filter(j => plat(j[1]).includes(x) && !muet(j)).sort((a, b) => b[3].length - a[3].length).slice(0, 12);
   const l = [...js.map(j => `<li><a href="${lienJ(j)}">${blason(j[2])}${esc(j[1])}</a></li>`), ...eq.map(e => `<li><a href="${lienE(e)}">${blason(e)}${esc(nomEq(e))}</a></li>`)];
   choix = 0;
   u.innerHTML = l.join("") || `<li><a>Rien à ce nom dans ce sport</a></li>`;
