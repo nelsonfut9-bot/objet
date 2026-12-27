@@ -178,6 +178,7 @@ tr.lien { cursor:pointer; } tr.lien:hover { background:var(--bande); }
 @media (max-width:640px) {
   main { padding:12px 12px 50px; } .stats, .bord, .sports { margin-left:-12px; margin-right:-12px; padding-left:12px; padding-right:12px; }
   .etat { display:none; } .qui .ic { --t:44px; } .match { grid-template-columns:46px minmax(0,1fr) minmax(0,1fr); font-size:14px; } .match .ic { --t:22px; }
+  .sansr th, .sansr td { padding-left:4px; padding-right:4px; } .sansr table { font-size:13.5px; } .sansr th { font-size:11.5px; }
   .equipes { grid-template-columns:1fr 1fr; } .equipes a { font-size:14px; } .reglage select { max-width:170px; }
 }
 </style>
@@ -289,8 +290,8 @@ const quand = t => (jourDe(t) === auj() ? "aujourd'hui" : "le " + jourMois(jourD
 /* ------------------------------------------------------------------ donnees */
 let X = "NBA", D = null, A = null, SOIR = {m: [], b: {}, s: [], f: {}};
 const DS = {}, AV = {}, demandes = {};
-async function prendre(nom) {
-  const r = await fetch(SOURCE ? `https://raw.githubusercontent.com/${SOURCE.depot}/${SOURCE.branche}/${nom}` : "/api/stats/" + nom);
+async function prendre(nom, version) {               // version : le dernier envoi exactement ; sinon la copie de GitHub, qui peut avoir cinq minutes de retard
+  const r = await fetch(SOURCE ? `https://raw.githubusercontent.com/${SOURCE.depot}/${version || SOURCE.branche}/${nom}` : "/api/stats/" + nom);
   if (!r.ok) throw new Error(nom);
   return r.json();
 }
@@ -557,9 +558,9 @@ function peindreMatch(ou = "#page") {
     const refaits = ms => ms.map(m => rejouer(m, e, cote)).filter(Boolean).map(x => x.g), la = sansL.length ? refaits(D.par[e].filter(m => F.has(m.k) && sansL.every(j => F.get(m.k).has(num(j))))) : [];
     const V = sansL.length ? [["s", sansL.length > 1 ? "Sans eux tous" : "Sans " + sansL[0][1], sansTous.length ? r : []], ...(sansL.length > 1 ? sansL.slice(0, 8).map(j => ["s" + num(j), "Sans " + j[1], refaits(sansEux(e, [j]))]) : []), ["a", sansL.length > 1 ? "Avec eux tous" : "Avec lui", la]].filter(x => x[2].length) : [[5, "5 derniers"], [10, "10 derniers"], [20, "20 derniers"]].filter(([n]) => n === 5 || l.length > n / 2 && l.length > 5).map(([n, t]) => [String(n), l.length < n ? s_(l.length, "dernier") : t, r.slice(-n)]);
     const chiffre = R.some(x => x && x.v !== undefined);
-    return `<section class="camp"><h2>${e ? blason(e) : ""}${e ? aEquipe(e) : esc(nom || "")}</h2>${e ? blocAbsents(e) : ""}${sansL.length && !sansTous.length ? `<p class="note">Aucun match sans ${sansL.length > 1 ? "eux tous à la fois" : esc(sansL[0][1])}${X === "NBA" || X === "Foot US" ? "" : ", parmi ceux dont on a la feuille"}. ${sansL.length > 1 ? "Voici chacun à part, puis" : "Voici"} tous les derniers matchs.</p>` : ""}${!l.length ? `<p class="note">Aucun résultat encore. ${X === "NBA" ? "" : "Son championnat n'est pas dans nos sources : je note ses scores au fur et à mesure."}</p>`
+    return `<section class="camp"><h2>${e ? blason(e) : ""}${e ? aEquipe(e) : esc(nom || "")}</h2>${e ? blocAbsents(e) : ""}${sansL.length ? tableauSans(e, sansL) + (sansTous.length ? "" : `<p class="note">Aucun match sans ${sansL.length > 1 ? "eux tous à la fois" : esc(sansL[0][1])}${X === "NBA" || X === "Foot US" ? "" : ", parmi ceux dont on a la feuille"} : voici tous les derniers.</p>`) : ""}${!l.length ? `<p class="note">Aucun résultat encore. ${X === "NBA" ? "" : "Son championnat n'est pas dans nos sources : je note ses scores au fur et à mesure."}</p>`
       : `${ok ? jauges(V, seuil, "") : ""}${chiffre ? `<div class="graphe" data-camp="${k}"></div>` : ""}
-      ${sansTous.length ? `<p class="note"><b>${s_(l.length, "match")}</b> sans ${esc(nommer(sansL))} : ${n1(moyenne(l.map(m => m[1] === e ? m[3] : m[4])))} ${U} marqués et ${n1(moyenne(l.map(m => m[1] === e ? m[4] : m[3])))} encaissés en moyenne.</p>` : ""}<div class="bord"><table><thead><tr><th>Match</th><th>Score</th>${ok ? "<th>Pari</th>" : `<th>Total</th>`}</tr></thead><tbody>${[...l].reverse().slice(0, 10).map((m, i) => { const x = R[l.length - 1 - i], s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
+      <div class="bord"><table><thead><tr><th>Match</th><th>Score</th>${ok ? "<th>Pari</th>" : `<th>Total</th>`}</tr></thead><tbody>${[...l].reverse().slice(0, 10).map((m, i) => { const x = R[l.length - 1 - i], s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
         return `<tr><td>${jourMois(m[0])}, ${m[1] === e ? "contre" : "chez"} ${esc(nomEq(m[1] === e ? m[2] : m[1]))}</td><td><span class="pastille ${s[0] > s[1] ? "g" : s[0] < s[1] ? "p" : "n"}" title="${s[0] > s[1] ? "victoire" : s[0] < s[1] ? "défaite" : "nul"}">${s[0]}-${s[1]}</span></td>
         ${ok ? `<td class="${!x || x.g === null ? "" : x.g ? "oui" : "non"}">${!x ? "" : x.v !== undefined ? x.v : x.g === null ? "remboursé" : x.g ? "gagné" : "perdu"}</td>` : `<td>${s[0] + s[1]}</td>`}</tr>`; }).join("")}</tbody></table></div>`}</section>`;
   };
@@ -613,16 +614,20 @@ const moyennesMatch = l => { l = l.filter(Boolean).map(e => [e, parEquipe(e)]).f
 
 /* ------------------------------------------------------------------ une equipe avec et sans certains joueurs : ses scores, puis ce que font les autres */
 let tousSans = false;
-function bilanSans(e) {
-  const l = retires(e), F = feuilles(e), U = cfg(X).unite;
-  if (!l.length) return "";
-  const s = sansEux(e, l), vus = (D.par[e] || []).filter(m => F.has(m.k)), a = vus.filter(m => l.every(j => F.get(m.k).has(num(j)))), pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
+const avecEux = (e, l) => { const F = feuilles(e); return (D.par[e] || []).filter(m => F.has(m.k) && l.every(j => F.get(m.k).has(num(j)))); };
+function tableauSans(e, l) {                         // une ligne sans eux tous, une sans chacun, une avec eux
+  const s = sansEux(e, l), a = avecEux(e, l), un = l.length === 1, pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
   const ligne = (nom, ms) => { const p = ms.map(pts), v = p.filter(([x, y]) => x > y).length; return `<tr><td>${esc(nom)}</td><td>${ms.length}</td>${ms.length ? `<td><b>${n1(moyenne(p.map(x => x[0])))}</b></td><td>${n1(moyenne(p.map(x => x[1])))}</td><td>${n1(moyenne(p.map(([x, y]) => x + y)))}</td><td>${v} sur ${ms.length}</td>` : "<td>–</td><td>–</td><td>–</td><td>–</td>"}</tr>`; };
-  const un = l.length === 1, diff = s.length && a.length ? moyenne(s.map(m => pts(m)[0])) - moyenne(a.map(m => pts(m)[0])) : 0;
+  return `<div class="bord sansr"><table><thead><tr><th></th><th>Matchs</th><th>Marqués</th><th>Encaissés</th><th>Total</th><th>Victoires</th></tr></thead><tbody>
+    ${ligne(un ? "Sans " + l[0][1] : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + j[1], sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}</tbody></table></div>`;
+}
+function bilanSans(e) {
+  const l = retires(e), U = cfg(X).unite;
+  if (!l.length) return "";
+  const s = sansEux(e, l), a = avecEux(e, l), pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]], un = l.length === 1, diff = s.length && a.length ? moyenne(s.map(m => pts(m)[0])) - moyenne(a.map(m => pts(m)[0])) : 0;
   return `${s.length ? `<p class="note"><b>${esc(court(e))}</b> marque ${s.length > 1 ? "en moyenne " : ""}<b>${n1(moyenne(s.map(m => pts(m)[0])))} ${U}</b> sans ${esc(nommer(l))}${a.length ? `, contre ${n1(moyenne(a.map(m => pts(m)[0])))} quand ${un ? "il joue" : "ils jouent tous"} (${diff >= 0 ? "+" : "−"}${n1(Math.abs(diff))})` : ""}.${s.length < 5 ? ` Sur ${s_(s.length, "match")} seulement : à prendre avec prudence.` : ""}</p>`
       : `<p class="note">Aucun match sans ${un ? esc(l[0][1]) : "eux tous à la fois"}${X === "NBA" || X === "Foot US" ? " cette saison" : " parmi ceux dont on a la feuille"}${un ? "." : " : regarde chacun à part."}</p>`}
-    <div class="bord"><table><thead><tr><th></th><th>Matchs</th><th>Marqués</th><th>Encaissés</th><th>Total</th><th>Victoires</th></tr></thead><tbody>
-    ${ligne(un ? "Sans " + l[0][1] : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + j[1], sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}</tbody></table></div>${s.length && a.length > 1 ? autresSans(e, l, s, a) : ""}`;
+    ${tableauSans(e, l)}${s.length && a.length > 1 ? autresSans(e, l, s, a) : ""}`;
 }
 function autresSans(e, l, s, a) {                    // ce que les autres font de plus ou de moins dans ces matchs-la
   const C = cfg(X), ks = new Set(s.map(m => m.k)), ka = new Set(a.map(m => m.k)), M_ = C.moyennes, val = (c, g) => C.stats[c] ? valeur(c, g) : g.v(c), r = M_.indexOf(C.defaut);
@@ -691,6 +696,17 @@ async function aller() {
   if (P && cfg(X).avant && !AV[X] && !demandes[X + "-"]) demandes[X + "-"] = prendre(cfg(X).avant).then(d => { AV[x] = preparer(d, x); if (P && X === x) { ajouterAvant(); peindreFiche(); } }).catch(() => {});
 }
 
+let tSoir = 0;
+async function soir() {                              // matchs a venir, absents, compositions : relus quand ils ont plus de 4 min
+  if (Date.now() - tSoir < 240000) return false;
+  tSoir = Date.now();
+  let v = "";
+  if (SOURCE) try { const r = await fetch(`https://api.github.com/repos/${SOURCE.depot}/commits/${SOURCE.branche}`, {headers: {Accept: "application/vnd.github.sha"}, cache: "no-store"}); if (r.ok) v = (await r.text()).trim(); } catch (e) {}
+  try { SOIR = {m: [], b: {}, s: [], f: {}, ...await prendre("soir.json", /^[0-9a-f]{40}$/.test(v) ? v : "")}; } catch (e) { return false; }
+  for (const d of Object.values(DS)) d.etats = null;
+  return true;
+}
+
 /* ------------------------------------------------------------------ gestes */
 $("#page").addEventListener("click", e => {
   const b = e.target.closest("button, #graphe g.b, tr.lien");
@@ -723,8 +739,8 @@ $("#page").addEventListener("change", e => {
   if (e.target.id === "min") P.min = +e.target.value;
   peindreFiche();
 });
-function refaire() {                                 // un joueur retire ou remis : la meme page, a la meme hauteur
-  if (P) { P.vue = retires(P.j[2], P.j).length ? "sans" : "20"; return peindreFiche(); }
+function refaire(garder) {                           // un joueur retire ou remis : la meme page, a la meme hauteur
+  if (P) { if (!garder) P.vue = retires(P.j[2], P.j).length ? "sans" : "20"; return peindreFiche(); }
   const y = scrollY;
   aller().then(() => scrollTo(0, y));
 }
@@ -751,9 +767,10 @@ $("#trouves").addEventListener("click", e => { if (e.target.closest("a[href]")) 
 document.addEventListener("click", e => { if (!e.target.closest(".quete")) $("#trouves").hidden = true; });
 let large = innerWidth;
 addEventListener("resize", () => { if (innerWidth !== large) { large = innerWidth; if (P) graphe($("#graphe"), P.vue); else if (Q && $(".camps")) aller(); } });
-addEventListener("hashchange", () => { aller(); scrollTo(0, 0); });
+addEventListener("hashchange", async () => { await soir(); aller(); scrollTo(0, 0); });
+document.addEventListener("visibilitychange", async () => { if (!document.hidden && await soir()) refaire(true); });
 (async function debut() {
-  try { SOIR = Object.assign(SOIR, await prendre("soir.json")); } catch (e) {}
+  await soir();
   peindreSports();
   aller();
 })();
