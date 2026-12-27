@@ -551,7 +551,7 @@ function detail({f, lies}) {
   const suite = [f.fo && `Repérée ${quand(f.t)}, elle est revenue ${f.fo > 2 ? f.fo - 1 + " fois" : "une fois"}.`, f.tf && esc(f.tf), f.clv !== undefined && `Au coup d'envoi, ce pari valait ${f.clv > 0 ? "encore " : ""}<b>${signePct(f.clv)}</b> par rapport au dernier prix juste.`,
     r && `Résultat : <b>${r[0].toLowerCase()}</b>${f.sc ? ` (${esc(f.sc)})` : ""}${mid(f) ? `, soit ${plusMoins(100 * f.gain)} pour 100 €` : ""}.`].filter(Boolean);
   const sites = [...new Set([f.i, ...COLONNES.filter(i => q[i])])].filter(i => q[i] || i === f.i);
-  const lien = !f.ve && !f.lt && f.st > maintenant() ? `../cotes/#/m/${f.m}/${encodeURIComponent(f.g || "")}` : "";
+  const lien = !f.ve && f.st > maintenant() ? `../cotes/#/m/${f.m}/${encodeURIComponent(f.g || "")}` : "";
   return `<div class="plus"><div>${pourquoi(f)}${suite.length ? `<p>${suite.join(" ")}</p>` : ""}${courbe(f)}
       <div class="gestes">${(pages[f.i] || f.u) && (f.live ? c : f.st > maintenant()) ? `<a class="${c ? "bouton" : ""}" href="${esc(pages[f.i] || f.u)}" target="_blank" rel="noopener">Ouvrir ${SITES[f.i]}</a>` : ""}${lien ? `<a href="${lien}">Toutes les cotes du match</a>` : ""}</div></div>
     <div>${sites.length ? `<h3>Chez chaque site${c ? "" : ", quand elle a été repérée"}</h3><ul class="noms">${sites.map(i => `<li class="${chez(f, i) ? "ici" : ""}"><b>${ic(DOMAINES[i])}${SITES[i]}</b><b>${cote(q[i] || f.k)}</b><span>${noms[i] ? `${esc(noms[i][0])}${noms[i][1] && noms[i][1] !== noms[i][0] ? ` : ${esc(noms[i][1])}` : ""}` : ""}</span>${pages[i] ? `<a href="${esc(pages[i])}" target="_blank" rel="noopener">Ouvrir</a>` : ""}</li>`).join("")}</ul>` : ""}
