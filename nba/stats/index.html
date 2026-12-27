@@ -375,6 +375,7 @@ const absentsDe = (e, sauf) => enEtat(e, ["absent", "très incertain"], sauf), i
 const signales = e => effectif(e).filter(j => etat(j) && !["titulaire", "remplaçant"].includes(etat(j)[0]) && (liste(e) || compte(j)));
 const retires = (e, sauf) => { const l = choisis(e); return l.length ? D.j.filter(j => j !== sauf && l.includes(num(j))).sort((a, b) => temps(b) - temps(a)) : []; };
 const sansEux = (e, l) => { const F = feuilles(e); return (D.par[e] || []).filter(m => F.has(m.k) && !l.some(j => F.get(m.k).has(num(j)))); };      // matchs de l'equipe ou aucun d'eux n'a joue
+const famille = (j, l) => { const n = j[1].split(" ").slice(1).join(" "); return n && l.filter(x => x[1].endsWith(n)).length === 1 ? n : j[1]; };      // « Johnson », sauf s'il y en a deux
 const mention = j => { const x = etat(j); return x && !["titulaire", "remplaçant"].includes(x[0]) && (liste(j[2]) || compte(j)) ? ` <span class="petit">(${/^n'a pas/.test(x[2]) ? "absent la dernière fois" : x[0]})</span>` : ""; };
 const nommer = l => l.length > 3 ? `ces ${l.length} joueurs` : l.map(j => j[1]).join(", ").replace(/, ([^,]*)$/, " et $1");
 const muet = j => cfg(X).presence && !j[3].some(g => g.slice(2, -1).some(Boolean));      // NFL : defenseur ou homme de ligne, sans stat a montrer
@@ -458,8 +459,8 @@ function vues() {                                    // [cle, nom, matchs]
   if (P.adv) r.push(["adv", "Contre " + court(P.adv), [...P.old, ...P.g].filter(x => garde(x) && adv(x) === P.adv)]);
   if (P.old.length) r.push(["avant", "Saison " + AV[X].saison, P.old.filter(garde)]);
   const l = retires(P.j[2], P.j);
-  if (l.length > 1) r.unshift(...l.slice(0, 6).map(c => ["sans" + c[0], "Sans " + c[1], sansSes(g, [c])]));
-  if (l.length) r.unshift(["sans", l.length > 1 ? "Sans eux tous" : "Sans " + l[0][1], sansSes(g, l)]);
+  if (l.length > 1) r.unshift(...l.slice(0, 6).map(c => ["sans" + c[0], "Sans " + famille(c, l), sansSes(g, [c])]));
+  if (l.length) r.unshift(["sans", l.length > 1 ? "Sans eux tous" : "Sans " + famille(l[0], l), sansSes(g, l)]);
   return r.filter(x => x[2].length);
 }
 const sansSes = (g, l) => { const F = feuilles(P.j[2]); return g.filter(x => equipeDe(x) === P.j[2] && F.has(x[0]) && !l.some(j => F.get(x[0]).has(num(j)))); };      // ses matchs ou aucun d'eux n'a joue
@@ -556,7 +557,7 @@ function peindreMatch(ou = "#page") {
   const bloc = ([e, cote, nom], k) => {
     const sansL = e ? retires(e) : [], F = e ? feuilles(e) : null, sansTous = sansL.length ? sansEux(e, sansL) : [], l = !e ? [] : sansTous.length ? sansTous : (D.par[e] || []).slice(-20), R = l.map(m => rejouer(m, e, cote)), ok = R.filter(Boolean).length, r = R.map(x => x && x.g);
     const refaits = ms => ms.map(m => rejouer(m, e, cote)).filter(Boolean).map(x => x.g), la = sansL.length ? refaits(D.par[e].filter(m => F.has(m.k) && sansL.every(j => F.get(m.k).has(num(j))))) : [];
-    const V = sansL.length ? [["s", sansL.length > 1 ? "Sans eux tous" : "Sans " + sansL[0][1], sansTous.length ? r : []], ...(sansL.length > 1 ? sansL.slice(0, 8).map(j => ["s" + num(j), "Sans " + j[1], refaits(sansEux(e, [j]))]) : []), ["a", sansL.length > 1 ? "Avec eux tous" : "Avec lui", la]].filter(x => x[2].length) : [[5, "5 derniers"], [10, "10 derniers"], [20, "20 derniers"]].filter(([n]) => n === 5 || l.length > n / 2 && l.length > 5).map(([n, t]) => [String(n), l.length < n ? s_(l.length, "dernier") : t, r.slice(-n)]);
+    const V = sansL.length ? [["s", sansL.length > 1 ? "Sans eux tous" : "Sans " + famille(sansL[0], sansL), sansTous.length ? r : []], ...(sansL.length > 1 ? sansL.slice(0, 8).map(j => ["s" + num(j), "Sans " + famille(j, sansL), refaits(sansEux(e, [j]))]) : []), ["a", sansL.length > 1 ? "Avec eux tous" : "Avec lui", la]].filter(x => x[2].length) : [[5, "5 derniers"], [10, "10 derniers"], [20, "20 derniers"]].filter(([n]) => n === 5 || l.length > n / 2 && l.length > 5).map(([n, t]) => [String(n), l.length < n ? s_(l.length, "dernier") : t, r.slice(-n)]);
     const chiffre = R.some(x => x && x.v !== undefined);
     return `<section class="camp"><h2>${e ? blason(e) : ""}${e ? aEquipe(e) : esc(nom || "")}</h2>${e ? blocAbsents(e) : ""}${sansL.length ? tableauSans(e, sansL) + (sansTous.length ? "" : `<p class="note">Aucun match sans ${sansL.length > 1 ? "eux tous à la fois" : esc(sansL[0][1])}${X === "NBA" || X === "Foot US" ? "" : ", parmi ceux dont on a la feuille"} : voici tous les derniers.</p>`) : ""}${!l.length ? `<p class="note">Aucun résultat encore. ${X === "NBA" ? "" : "Son championnat n'est pas dans nos sources : je note ses scores au fur et à mesure."}</p>`
       : `${ok ? jauges(V, seuil, "") : ""}${chiffre ? `<div class="graphe" data-camp="${k}"></div>` : ""}
@@ -619,7 +620,7 @@ function tableauSans(e, l) {                         // une ligne sans eux tous,
   const s = sansEux(e, l), a = avecEux(e, l), un = l.length === 1, pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
   const ligne = (nom, ms) => { const p = ms.map(pts), v = p.filter(([x, y]) => x > y).length; return `<tr><td>${esc(nom)}</td><td>${ms.length}</td>${ms.length ? `<td><b>${n1(moyenne(p.map(x => x[0])))}</b></td><td>${n1(moyenne(p.map(x => x[1])))}</td><td>${n1(moyenne(p.map(([x, y]) => x + y)))}</td><td>${v} sur ${ms.length}</td>` : "<td>–</td><td>–</td><td>–</td><td>–</td>"}</tr>`; };
   return `<div class="bord sansr"><table><thead><tr><th></th><th>Matchs</th><th>Marqués</th><th>Encaissés</th><th>Total</th><th>Victoires</th></tr></thead><tbody>
-    ${ligne(un ? "Sans " + l[0][1] : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + j[1], sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}</tbody></table></div>`;
+    ${ligne(un ? "Sans " + famille(l[0], l) : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + famille(j, l), sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}</tbody></table></div>`;
 }
 function bilanSans(e) {
   const l = retires(e), U = cfg(X).unite;
