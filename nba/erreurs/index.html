@@ -523,6 +523,7 @@ function ligneErreur({f, lies}) {
     <span class="v">${r ? `<b class="${r[1]}">${r[0]}</b>` : `<b>${titre}</b>`}<small>${bas}</small></span>`;
 }
 const plusMoins = x => `${x < 0 ? "−" : "+"}${Math.round(Math.abs(x))} €`;
+const juges = f => f.rf.map(([i, c]) => `${SITES[i]}${c ? ` (${cote(c)})` : ""}`).join(" et ");      // qui donne le prix juste, et ce qu'ils paient pour ce pari
 function pourquoi(f) {
   const v = vives[f.id], q = cours(f) && v && v.q.length ? v.q : f.q || [], s = SITES[f.i], k = q[f.i] || f.k, val = force(f), t = [];
   if (mid(f)) {
@@ -534,11 +535,12 @@ function pourquoi(f) {
     t.push(`${s} paie « ${esc(f.p)} » <b>${cote(k)}</b>. En face, ${f.fa.map(([l, i, o]) => `${SITES[i] || "un autre site"} paie « ${esc(l)} » <b>${cote(o)}</b>`).join(" et ")}. En répartissant 100 € sur ces paris, <b>${euros(100 * f.trj)}</b> reviennent quel que soit le résultat${f.fa.some(x => x[1] > 7) ? " (la cote en face vient d'un site américain, elle sert de repère)" : ""}.`);
   } else {
     const a = q.map((c, i) => [c, i]).filter(([c, i]) => c && i !== f.i).sort((x, y) => y[0] - x[0])[0];
-    t.push(a ? `${s} paie <b>${cote(k)}</b>, contre <b>${cote(a[0])}</b> au mieux ailleurs, chez ${SITES[a[1]]}${k > a[0] ? ` : ${pct(k / a[0] - 1, 0)} de plus` : ""}.` : `${s} paie <b>${cote(k)}</b>. Aucun autre site ne propose ce pari : le prix juste vient de leurs autres cotes sur ce match.`);
-    if (f.j && val > 0) t.push(`Sans la marge des sites, le prix juste est de <b>${cote(f.j)}</b> : à ${cote(k)}, chaque euro joué en rapporte ${(1 + val).toFixed(2).replace(".", ",")} en moyenne.`);
+    t.push(a ? `${s} paie <b>${cote(k)}</b>, contre <b>${cote(a[0])}</b> au mieux ailleurs, chez ${SITES[a[1]]}${k > a[0] ? ` : ${pct(k / a[0] - 1, 0)} de plus` : ""}.` : `${s} paie <b>${cote(k)}</b>. ${f.rf ? "Aucun autre site français ne propose ce pari." : "Aucun autre site ne propose ce pari : le prix juste vient de leurs autres cotes sur ce match."}`);
+    if (f.j && val > 0) t.push(`${f.rf ? `D'après ${juges(f)}, le` : "Sans la marge des sites, le"} prix juste est de <b>${cote(f.j)}</b> : à ${cote(k)}, chaque euro joué en rapporte ${(1 + val).toFixed(2).replace(".", ",")} en moyenne.`);
     if (f.j && val <= 0) t.push(`Mais sans la marge des sites, le prix juste est de <b>${cote(f.j)}</b>, plus haut que la cote : ce pari ne vaut pas le coup.`);
   }
   if (f.live) t.push(`Repérée pendant le match${f.ho ? `, ${esc(f.ho)}` : ""}${f.sl ? ` (${f.sl.join(" - ")})` : ""}.${f.j ? ` Prix juste d'après les autres sites : <b>${cote(f.j)}</b>.` : ""}`);
+  if (f.dt) t.push(`${SITES[f.rf[0][0]]} est une référence sûre pour les ligues américaines. Sur ce championnat, on ne l'a pas encore vérifié : à prendre avec prudence.`);
   if (f.n === 1) t.push("Les sites en face affichent les cotes d'un même fournisseur : c'est un seul avis, on ne sait pas qui a raison.");
   return t.map(x => `<p>${x}</p>`).join("");
 }
@@ -653,8 +655,8 @@ function peindreFronton() {
   poser($("#fronton"), `<h1>${signeCanal(canal)}${esc(nomCanal(canal))}</h1><div class="onglets"><a href="#/${canal}" class="${vue === "fil" ? "on" : ""}">Le fil</a><a href="#/${v}bilan" class="${vue === "bilan" ? "on" : ""}">Bilan</a>${!canal || canal === "nba" ? `<a href="#/nba/live" class="${vue === "live" ? "on" : ""}">Bilan NBA</a>` : ""}</div>${t ? `<p>${t}</p>` : ""}`);
 }
 
-/* ------------------------------------------------------------------ bilan. Ligne : [heure, canal, site, famille, cote, valeur, duree, fin, valeur au coup d'envoi, resultat, gain, genre, type, TRJ croise] */
-const T = 0, CA = 1, SI = 2, FA = 3, CO = 4, VA = 5, DU = 6, FI = 7, CL = 8, RE = 9, GA = 10, GE = 11, TY = 12, TR = 13;
+/* ------------------------------------------------------------------ bilan. Ligne : [heure, canal, site, famille, cote, valeur, duree, fin, valeur au coup d'envoi, resultat, gain, genre, type, TRJ croise, qui donne le prix juste] */
+const T = 0, CA = 1, SI = 2, FA = 3, CO = 4, VA = 5, DU = 6, FI = 7, CL = 8, RE = 9, GA = 10, GE = 11, TY = 12, TR = 13, JU = 14;
 const regle = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
 const somme = l => l.reduce((a, b) => a + b, 0), moyenne = l => l.length ? somme(l) / l.length : null;
 function mesures(l) {
@@ -710,6 +712,7 @@ function peindreBilan() {
     ${canal ? "" : tableau("Par sport", "", l, x => x[CA], c => `<a href="#/${c}/bilan" style="text-decoration:none">${signeCanal(c)}${esc(nomCanal(c))}</a>`)}
     ${tableau("Par site", "Le site dont la cote était trop haute.", l, x => x[SI], i => `${ic(DOMAINES[i])}${SITES[i] || "?"}`)}
     ${tableau("Par type de pari", "", l, x => x[FA], i => bilan.familles[i])}
+    ${l.some(x => x[JU] >= 0) ? tableau("Qui donne le prix juste", "Le site auquel la cote a été comparée. Une référence passe avant les autres sites français.", l.filter(x => x[JU] !== undefined), x => x[JU], i => i < 0 ? "Les autres sites français" : `${ic(DOMAINES[i])}${SITES[i]}`) : ""}
     ${tableau("Par cote", "", l, x => COTES.findIndex(c => x[CO] >= c[1] && x[CO] < c[2]), i => COTES[i][0], (a, b) => a[0] - b[0])}
     ${tableau("Par TRJ croisé", "Erreurs où deux sites, en face à face, rendent plus que la mise.", l.filter(x => x[TR]), x => TRJS.findIndex(c => x[TR] >= c[1] && x[TR] < c[2]), i => TRJS[i][0], (a, b) => a[0] - b[0])}`);
 }
