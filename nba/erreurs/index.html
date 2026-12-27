@@ -195,6 +195,7 @@ a { color:inherit; }
 .barres b { font-weight:620; font-feature-settings:"tnum"; }
 .large { overflow-x:auto; margin:0 -14px; padding:0 14px; } .libre td { white-space:normal; padding-left:9px; } .libre th { padding-left:9px; } .libre td:first-child { min-width:104px; padding-left:0; } .libre td .petit { white-space:nowrap; }
 table { border-collapse:collapse; width:100%; font-size:14px; }
+.lecture { margin:34px 0 10px; padding:0 14px; } .lecture summary { cursor:pointer; font-weight:600; padding:8px 0; } .lecture td small { display:block; color:var(--gris); font-size:12px; } .lecture td.mal { color:var(--rouge); font-weight:650; }
 th { text-align:right; font-weight:450; color:var(--gris); font-size:12.5px; padding:6px 0 5px 16px; border-bottom:2px solid var(--filet); vertical-align:bottom; line-height:1.2; }
 td { text-align:right; padding:7px 0 7px 16px; border-bottom:1px solid var(--trait); font-feature-settings:"tnum"; white-space:nowrap; }
 th:first-child, td:first-child { text-align:left; padding-left:0; min-width:128px; }
@@ -240,7 +241,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
   .noms li { grid-template-columns:96px 46px minmax(0,1fr) auto; }
   .bilan { padding:0 12px 30px; }
   .duo { grid-template-columns:minmax(0,1fr); }
-  .large { margin:0 -12px; padding:0 12px; }
+  .large { margin:0 -12px; padding:0 12px; } .lecture { padding:0 12px; }
 }
 </style>
 </head>
@@ -274,6 +275,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
         </div>
         <div class="colle" id="colonnes"></div>
         <div id="fil"></div>
+        <details class="lecture" id="lecture" hidden><summary>Ce qui est lu en ce moment</summary><div id="lec"></div></details>
       </div>
       <div class="bilan" id="z-bilan" hidden></div>
     </main>
@@ -446,7 +448,7 @@ DOMAINES.push("bet365.com", "pokerstars.fr", "pinnacle.com", "fanduel.com", "kal
 const CANAUX = [["nba", "NBA", "NBA"], ["football", "Football", "Football"], ["basket", "Basket hors NBA", "Basket"], ["hockey", "Hockey", "Hockey"], ["rugby", "Rugby", "Rugby"], ["nfl", "Foot US", "Foot US"], ["tennis", "Tennis", "Tennis"],
   ["volley", "Volley", "Volley"], ["handball", "Handball", "Handball"], ["combat", "Boxe et MMA", "Boxe"], ["hiver", "Sports d'hiver", "Biathlon"], ["autres", "Autres sports", ""]];
 const COLONNES = [...new Set([...memo.lire("sites", []), 0, 1, 2, 3, 4, 5])].filter(i => i >= 0 && i < 6);      // meme ordre que dans le comparateur
-let fil = null, vives = {}, version = null, releve = 0, suivis = 0, bilan = null, panne = "", canal = "", vue = "fil", cible = "";
+let lec = [], fil = null, vives = {}, version = null, releve = 0, suivis = 0, bilan = null, panne = "", canal = "", vue = "fil", cible = "";
 let filtre = {site: -1, valeur: 0, doute: memo.lire("err_doute", false), q: ""}, tri = memo.lire("err_tri", "t"), periode = 0;
 const ouvertes = new Set(), connues = new Set(), arrivees = new Map();
 let vus = memo.lire("err_vus", null), vuAvant = 0, tVu = 0;
@@ -792,8 +794,18 @@ function peindre() {
   if (filtre.site >= 0 && !sites.includes(filtre.site)) filtre.site = -1;
   poser($("#f-site"), [[-1, "Tous les sites"], ...sites.map(i => [i, SITES[i]])].map(([i, s]) => `<option value="${i}"${i === filtre.site ? " selected" : ""}>${s}</option>`).join(""));
   peindreFil();
+  peindreLecture();
   const t = grouper(fil.filter(f => solide(f) && cours(f))).length;
   document.title = (t ? `(${t}) ` : "") + "Erreurs de cote";
+}
+function peindreLecture() {                          // un site mal lu se voit ici : matchs lus sur matchs proposes, et age habituel des cotes
+  const l = lec.filter(x => !canal || x[0] === canal), us = [8, 9, 10].map(i => SITES.indexOf(["Pinnacle", "Kalshi", "FanDuel"][i - 8]));
+  $("#lecture").hidden = !l.length;
+  if (!l.length) return;
+  const cas = ([n, lus, a]) => n ? `<td class="${lus < .75 * n || a > 3600 ? "mal" : ""}">${lus < n ? `${lus} sur ${n}` : n}<small>${lus ? a < 60 ? "en direct" : duree(a) : "pas encore lu"}</small></td>` : "<td>–</td>";
+  poser($("#lec"), `<p class="petit">Matchs des 24 prochaines heures : combien chaque site en propose, combien sont lus, et depuis quand (âge du milieu). À droite, les matchs où une référence donne un prix juste.</p>
+    <div class="large"><table><thead><tr><th></th>${COLONNES.map(i => `<th>${SITES[i]}</th>`).join("")}${us.map(i => `<th>${SITES[i]}</th>`).join("")}</tr></thead><tbody>${
+    l.map(([, s, n, par, r]) => `<tr><td>${esc({"Saut a ski": "Saut à ski", "Combine nordique": "Combiné nordique"}[s] || s)}<small>${n} match${n > 1 ? "s" : ""}</small></td>${COLONNES.map(i => cas(par[i] || [0, 0, null])).join("")}${r.map(k => `<td>${k || "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
 }
 function lues() {                                    // le canal affiche est lu ; ses nouvelles gardent leur point jusqu'au prochain passage
   if (!fil || document.hidden || Date.now() - tVu < 2500) return;
@@ -825,7 +837,7 @@ function aller() {
 }
 function recevoir(r) {
   if (!r) return;
-  releve = r.t; suivis = r.suivis;
+  releve = r.t; suivis = r.suivis; lec = r.lec || lec;
   vives = r.vives || {};
   if (r.f) {
     const premier = !fil;
