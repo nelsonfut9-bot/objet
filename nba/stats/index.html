@@ -378,7 +378,14 @@ const retires = (e, sauf) => { const l = choisis(e); return l.length ? D.j.filte
 const sansEux = (e, l) => { const F = feuilles(e); return (D.par[e] || []).filter(m => F.has(m.k) && !l.some(j => F.get(m.k).has(num(j)))); };      // matchs de l'equipe ou aucun d'eux n'a joue
 const famille = (j, l) => { const n = j[1].split(" ").slice(1).join(" "); return n && l.filter(x => x[1].endsWith(n)).length === 1 ? n : j[1]; };      // « Johnson », sauf s'il y en a deux
 const mention = j => { const x = etat(j); return x && !["titulaire", "remplaçant"].includes(x[0]) && (liste(j[2]) || compte(j)) ? ` <span class="petit">(${/^n'a pas/.test(x[2]) ? "absent la dernière fois" : x[0]})</span>` : ""; };
-const nommer = l => l.length > 3 ? `ces ${l.length} joueurs` : l.map(j => j[1]).join(", ").replace(/, ([^,]*)$/, " et $1");
+const lister = a => a.join(", ").replace(/, ([^,]*)$/, " et $1");
+const nommer = l => l.length > 3 ? `ces ${l.length} joueurs` : lister(l.map(j => j[1]));
+function sansEffet(l, sans, qui) {                   // pas un match sans eux tous a la fois : le dire, et dire lesquels n'ont encore rien manque. sans(joueur) : les matchs sans lui ; qui : le joueur regarde
+  const q = l.filter(j => !sans(j).length), n = q.length > 1, ou = X === "NBA" || X === "Foot US" ? " cette saison" : " parmi ceux dont on a la feuille", un = l.length === 1;
+  const debut = (qui ? `${esc(qui)} n'a joué aucun match sans ` : "Aucun match sans ") + (un ? esc(l[0][1]) : "eux tous à la fois") + ou;
+  if (un || q.length === l.length) return `${un ? debut : qui ? `Ils étaient tous là à chaque match de ${esc(qui)}${ou}` : `Aucun d'eux n'a manqué de match${ou}`} : rien à comparer.`;
+  return `${debut} : regarde chacun à part.${q.length ? ` ${esc(lister(q.map(j => famille(j, l))))} ${qui ? n ? "étaient là à chaque fois" : "était là à chaque fois" : n ? "n'en ont manqué aucun" : "n'en a manqué aucun"} : rien à comparer pour ${n ? "eux" : "lui"}.` : ""}`;
+}
 const muet = j => cfg(X).presence && !j[3].some(g => g.slice(2, -1).some(Boolean));      // NFL : defenseur ou homme de ligne, sans stat a montrer
 function blocAbsents(e, sauf) {                      // les boutons pour retirer des joueurs : ceux qui manquent en ce moment, puis n'importe quel autre
   const mal = absentsDe(e, sauf), doute = incertainsDe(e, sauf), pris = choisis(e), autres = effectif(e).filter(j => j !== sauf && !mal.includes(j) && !doute.includes(j) && compte(j));
@@ -488,7 +495,7 @@ function peindreFiche() {
   </div>
   ${blocAbsents(j[2], j)}
   ${sansL.length ? `<p class="note">${sansN ? `${esc(j[1])} a joué <b>${s_(sansN, "match")}</b> sans ${sansL.length > 1 ? "aucun d'eux" : esc(sansL[0][1])}${X === "NBA" || X === "Foot US" ? " cette saison" : ", parmi ceux dont on a la feuille"}${sansN < 5 ? " : c'est peu, à prendre avec prudence" : ""}.`
-    : `${esc(j[1])} n'a joué aucun match ${X === "NBA" || X === "Foot US" ? "cette saison " : ""}sans ${sansL.length > 1 ? "eux tous à la fois : regarde chacun à part" : esc(sansL[0][1])}.`}</p>` : ""}
+    : sansEffet(sansL, x => sansSes(P.g, [x]), j[1])}</p>` : ""}
   ${jauges(V.map(([k, n, l]) => [k, n, l.map(passe)]), seuil, P.vue)}
   <div class="graphe" id="graphe"></div><p id="detail"></p>
   ${rg >= 0 ? `<h2>L'adversaire</h2><p class="note" style="margin:0">${esc(nomEq(P.adv))} laisse <b>${n1(def[rg][1])} ${s[0]}</b> par match à l'équipe d'en face, contre ${n1(moyenne(def.map(x => x[1])))} en moyenne en NBA. C'est la <b>${rg + 1}${rg ? "e" : "re"} équipe la plus généreuse</b> sur ${def.length}.</p>` : ""}
@@ -560,7 +567,7 @@ function peindreMatch(ou = "#page") {
     const refaits = ms => ms.map(m => rejouer(m, e, cote)).filter(Boolean).map(x => x.g), la = sansL.length ? refaits(D.par[e].filter(m => F.has(m.k) && sansL.every(j => F.get(m.k).has(num(j))))) : [];
     const V = sansL.length ? [["s", sansL.length > 1 ? "Sans eux tous" : "Sans " + famille(sansL[0], sansL), sansTous.length ? r : []], ...(sansL.length > 1 ? sansL.slice(0, 8).map(j => ["s" + num(j), "Sans " + famille(j, sansL), refaits(sansEux(e, [j]))]) : []), ["a", sansL.length > 1 ? "Avec eux tous" : "Avec lui", la]].filter(x => x[2].length) : [[5, "5 derniers"], [10, "10 derniers"], [20, "20 derniers"]].filter(([n]) => n === 5 || l.length > n / 2 && l.length > 5).map(([n, t]) => [String(n), l.length < n ? s_(l.length, "dernier") : t, r.slice(-n)]);
     const chiffre = R.some(x => x && x.v !== undefined);
-    return `<section class="camp"><h2>${e ? blason(e) : ""}${e ? aEquipe(e) : esc(nom || "")}</h2>${e ? blocAbsents(e) : ""}${sansL.length ? tableauSans(e, sansL) + (sansTous.length ? "" : `<p class="note">Aucun match sans ${sansL.length > 1 ? "eux tous à la fois" : esc(sansL[0][1])}${X === "NBA" || X === "Foot US" ? "" : ", parmi ceux dont on a la feuille"} : voici tous les derniers.</p>`) : ""}${!l.length ? `<p class="note">Aucun résultat encore. ${X === "NBA" ? "" : "Son championnat n'est pas dans nos sources : je note ses scores au fur et à mesure."}</p>`
+    return `<section class="camp"><h2>${e ? blason(e) : ""}${e ? aEquipe(e) : esc(nom || "")}</h2>${e ? blocAbsents(e) : ""}${sansL.length ? tableauSans(e, sansL) + (sansTous.length ? "" : `<p class="note">${sansEffet(sansL, j => sansEux(e, [j]))} Voici ses derniers matchs.</p>`) : ""}${!l.length ? `<p class="note">Aucun résultat encore. ${X === "NBA" ? "" : "Son championnat n'est pas dans nos sources : je note ses scores au fur et à mesure."}</p>`
       : `${ok ? jauges(V, seuil, "") : ""}${chiffre ? `<div class="graphe" data-camp="${k}"></div>` : ""}
       <div class="bord"><table><thead><tr><th>Match</th><th>Score</th>${ok ? "<th>Pari</th>" : `<th>Total</th>`}</tr></thead><tbody>${[...l].reverse().slice(0, 10).map((m, i) => { const x = R[l.length - 1 - i], s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
         return `<tr><td>${jourMois(m[0])}, ${m[1] === e ? "contre" : "chez"} ${esc(nomEq(m[1] === e ? m[2] : m[1]))}</td><td><span class="pastille ${s[0] > s[1] ? "g" : s[0] < s[1] ? "p" : "n"}" title="${s[0] > s[1] ? "victoire" : s[0] < s[1] ? "défaite" : "nul"}">${s[0]}-${s[1]}</span></td>
@@ -624,7 +631,7 @@ function autresMatchs(e, l, s) {                     // a quoi comparer les matc
 }
 function tableauSans(e, l) {                         // une ligne sans eux tous, une sans chacun, une avec eux
   const s = sansEux(e, l), a = avecEux(e, l), un = l.length === 1, pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
-  if (un && !s.length) return "";
+  if (!s.length && l.every(j => !sansEux(e, [j]).length)) return "";      // personne n'a rien manque : pas de tableau
   const ligne = (nom, ms) => { const p = ms.map(pts), v = p.filter(([x, y]) => x > y).length; return !ms.length ? "" : `<tr><td>${esc(nom)}</td><td>${ms.length}</td><td><b>${n1(moyenne(p.map(x => x[0])))}</b></td><td>${n1(moyenne(p.map(x => x[1])))}</td><td>${n1(moyenne(p.map(([x, y]) => x + y)))}</td><td>${v} sur ${ms.length}</td></tr>`; };
   return `<div class="bord sansr"><table><thead><tr><th></th><th>Matchs</th><th>Marqués</th><th>Encaissés</th><th>Total</th><th>Victoires</th></tr></thead><tbody>
     ${ligne(un ? "Sans " + famille(l[0], l) : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + famille(j, l), sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}${ligne("Tous ses matchs", releves(e))}</tbody></table></div>`;
@@ -634,7 +641,7 @@ function bilanSans(e) {
   if (!l.length) return "";
   const s = sansEux(e, l), [a, complets] = autresMatchs(e, l, s), pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]], un = l.length === 1, diff = s.length && a.length ? moyenne(s.map(m => pts(m)[0])) - moyenne(a.map(m => pts(m)[0])) : 0;
   return `${s.length ? `<p class="note"><b>${esc(court(e))}</b> marque ${s.length > 1 ? "en moyenne " : ""}<b>${n1(moyenne(s.map(m => pts(m)[0])))} ${U}</b> sans ${esc(nommer(l))}${a.length ? `, contre ${n1(moyenne(a.map(m => pts(m)[0])))} ${!complets ? "dans ses autres matchs" : un ? "quand il joue" : "quand ils jouent tous"} (${diff >= 0 ? "+" : "−"}${n1(Math.abs(diff))})` : ""}.${s.length < 5 ? ` Sur ${s_(s.length, "match")} seulement : à prendre avec prudence.` : ""}</p>`
-      : `<p class="note">Aucun match sans ${un ? esc(l[0][1]) : "eux tous à la fois"}${X === "NBA" || X === "Foot US" ? " cette saison" : " parmi ceux dont on a la feuille"}${un ? "." : " : regarde chacun à part."}</p>`}
+      : `<p class="note">${sansEffet(l, j => sansEux(e, [j]))}</p>`}
     ${tableauSans(e, l)}${s.length && a.length > 1 ? autresSans(e, l, s, a, complets) : ""}`;
 }
 function autresSans(e, l, s, a, complets) {                    // ce que les autres font de plus ou de moins dans ces matchs-la
