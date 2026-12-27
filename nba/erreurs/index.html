@@ -288,7 +288,7 @@ const SITES = ["Winamax", "Unibet", "Betclic", "PMU", "Vbet", "OlyBet"];
 const DOMAINES = ["winamax.fr", "unibet.fr", "betclic.fr", "pmu.fr", "vbet.fr", "olybet.fr"];
 const SIGNES = {Football: "⚽", Basket: "🏀", Hockey: "🏒", Rugby: "🏉", "Rugby XIII": "🏉", "Foot US": "🏈", Tennis: "🎾", Volley: "🏐", Handball: "🤾", Baseball: "⚾", Snooker: "🎱", "Tennis de table": "🏓", Badminton: "🏸",
   Boxe: "🥊", MMA: "🥋", "Foot australien": "🏉", Biathlon: "🎿", "Ski alpin": "⛷️", "Saut a ski": "🎿", "Ski freestyle": "🏂", "Ski de fond": "🎿", "Combine nordique": "🎿", "Cyclo-cross": "🚴", Golf: "⛳", Cyclisme: "🚴", "Formule 1": "🏎️", Speedway: "🏍️"};
-const FAMILLES = ["Principaux", "Totaux", "Handicaps", "Buteurs", "Joueurs", "Combinés", "Score exact", "Duos et trios", "Divers"];
+const FAMILLES = ["Principaux", "Totaux", "Handicaps", "Buteurs", "Joueurs", "Combinés", "Score exact", "Duos et trios", "Divers", "Autres paris"], AUTRES = 9;
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -368,11 +368,12 @@ const Direct = {
   erreurs(v) { return this.prendre("erreurs" + (v ? "?v=" + v : "")); },
   bilan() { return this.prendre("bilan"); },
   match(id, v, us) { return this.prendre(`match?k=${id}${v ? "&v=" + v : ""}${us ? "&us=1" : ""}`); },
-  rythme: {liste: 10, match: 2.5, ecarts: 8}
+  autres(id, v) { return this.prendre(`autres?k=${id}${v ? "&v=" + v : ""}`); },
+  rythme: {liste: 10, match: 2.5, autres: 6, ecarts: 8}
 };
 const EnLigne = {
   cle: null, sha: null, vu: 0,
-  rythme: {liste: 90, match: 90, ecarts: 90},
+  rythme: {liste: 90, match: 90, autres: 240, ecarts: 90},
   async version() {                                  // derniere copie deposee par le PC
     if (Date.now() - this.vu < 60000) return;
     this.vu = Date.now();
@@ -406,6 +407,7 @@ const EnLigne = {
   async ecarts() { await this.version(); return this.prendre("ecarts"); },
   async erreurs() { await this.version(); return this.prendre("erreurs"); },
   async bilan() { await this.version(); return this.prendre("bilan"); },
+  async autres(id) { await this.version(); return this.prendre("x-" + id); },
   async match(id, v, us) {                           // les books americains sont dans un fichier a part, pris seulement si l'option est allumee
     await this.version();
     const [m, u] = await Promise.all([this.prendre("m-" + id), us ? this.prendre("u-" + id) : null]);
