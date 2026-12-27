@@ -520,7 +520,7 @@ function ligneErreur({f, lies}) {
   const face = f.ty === "trj" && f.fa ? `<span class="m">En face : ${f.fa.map(([l, i, o]) => `${esc(l)} à ${cote(o)} chez ${SITES[i] || "un autre site"}`).join(", ")}</span>` : mid(f) ? `<span class="m">S'il finit ${f.z}, les deux paris passent</span>` : "";
   return `<span class="h${f.t > vuAvant && solide(f) ? " neuve" : ""}">${heure(vueA(f))}${canal && canal !== "autres" ? logoComp({...f, sport: f.s}) : signe(f.c === "nba" ? "NBA" : f.s)}</span>
     <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))}\u00a0: <b>${esc(f.p)}</b>${mid(f) ? "<i>middle</i>" : ""}${f.n ? `<i>${f.n === 1 ? "un seul avis" : f.n === 3 ? "petite" : "écartée"}</i>` : ""}${f.live ? "<i>en direct</i>" : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
-    <span class="m">${ic(b0)}${f.dom && f.ext ? `${esc(f.dom)} – ${ic(b1)}${esc(f.ext)}` : esc(rencontre(f))}, ${f.live ? esc([f.sl && f.sl.join(" - "), f.ho].filter(Boolean).join(", ")) || "pendant le match" : quand(f.st)}</span>${face}</span>
+    <span class="m">${ic(b0)}${f.dom && f.ext ? `${esc(f.dom)} – ${ic(b1)}${esc(f.ext)}` : esc(rencontre(f))}, ${f.live ? esc([f.sl && f.sl.join(" - "), f.ho].filter(Boolean).join(", ")) || "pendant le match" : f.lt ? "long terme" : quand(f.st)}</span>${face}</span>
     <span class="cotes">${cellules(f)}</span>
     <span class="v">${r ? `<b class="${r[1]}">${r[0]}</b>` : `<b>${titre}</b>`}<small>${bas}</small></span>`;
 }
@@ -551,7 +551,7 @@ function detail({f, lies}) {
   const suite = [f.fo && `Repérée ${quand(f.t)}, elle est revenue ${f.fo > 2 ? f.fo - 1 + " fois" : "une fois"}.`, f.tf && esc(f.tf), f.clv !== undefined && `Au coup d'envoi, ce pari valait ${f.clv > 0 ? "encore " : ""}<b>${signePct(f.clv)}</b> par rapport au dernier prix juste.`,
     r && `Résultat : <b>${r[0].toLowerCase()}</b>${f.sc ? ` (${esc(f.sc)})` : ""}${mid(f) ? `, soit ${plusMoins(100 * f.gain)} pour 100 €` : ""}.`].filter(Boolean);
   const sites = [...new Set([f.i, ...COLONNES.filter(i => q[i])])].filter(i => q[i] || i === f.i);
-  const lien = !f.ve && f.st > maintenant() ? `../cotes/#/m/${f.m}/${encodeURIComponent(f.g || "")}` : "";
+  const lien = !f.ve && !f.lt && f.st > maintenant() ? `../cotes/#/m/${f.m}/${encodeURIComponent(f.g || "")}` : "";
   return `<div class="plus"><div>${pourquoi(f)}${suite.length ? `<p>${suite.join(" ")}</p>` : ""}${courbe(f)}
       <div class="gestes">${(pages[f.i] || f.u) && (f.live ? c : f.st > maintenant()) ? `<a class="${c ? "bouton" : ""}" href="${esc(pages[f.i] || f.u)}" target="_blank" rel="noopener">Ouvrir ${SITES[f.i]}</a>` : ""}${lien ? `<a href="${lien}">Toutes les cotes du match</a>` : ""}</div></div>
     <div>${sites.length ? `<h3>Chez chaque site${c ? "" : ", quand elle a été repérée"}</h3><ul class="noms">${sites.map(i => `<li class="${chez(f, i) ? "ici" : ""}"><b>${ic(DOMAINES[i])}${SITES[i]}</b><b>${cote(q[i] || f.k)}</b><span>${noms[i] ? `${esc(noms[i][0])}${noms[i][1] && noms[i][1] !== noms[i][0] ? ` : ${esc(noms[i][1])}` : ""}` : ""}</span>${pages[i] ? `<a href="${esc(pages[i])}" target="_blank" rel="noopener">Ouvrir</a>` : ""}</li>`).join("")}</ul>` : ""}
