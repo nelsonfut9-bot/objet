@@ -178,8 +178,9 @@ tr.lien { cursor:pointer; } tr.lien:hover { background:var(--bande); }
 @media (max-width:640px) {
   main { padding:12px 12px 50px; } .stats, .bord, .sports { margin-left:-12px; margin-right:-12px; padding-left:12px; padding-right:12px; }
   .etat { display:none; } .qui .ic { --t:44px; } .match { grid-template-columns:46px minmax(0,1fr) minmax(0,1fr); font-size:14px; } .match .ic { --t:22px; }
-  .sansr th, .sansr td { padding-left:4px; padding-right:4px; } .sansr table { font-size:13.5px; } .sansr th { font-size:11.5px; }
-  .equipes { grid-template-columns:1fr 1fr; } .equipes a { font-size:14px; } .reglage select { max-width:170px; }
+  .sansr th, .sansr td { padding-left:3px; padding-right:3px; } .sansr table { font-size:13.5px; } .sansr th { font-size:11px; } .sansr td:first-child { padding-left:0; }
+  .faces th, .faces td { padding-left:3px; padding-right:3px; } .faces table { font-size:13.5px; } .faces td:first-child, .faces th:first-child { padding-left:0; }
+  .po { display:block; } .equipes { grid-template-columns:1fr 1fr; } .equipes a { font-size:14px; } .reglage select { max-width:170px; }
 }
 </style>
 </head>
@@ -390,7 +391,7 @@ function blocAbsents(e, sauf) {                      // les boutons pour retirer
       ${autres.length ? `<select data-plus aria-label="Retirer un autre joueur"><option value="">${mal.length || doute.length ? "Un autre joueur…" : "Choisir un joueur…"}</option>${autres.filter(j => !pris.includes(num(j))).map(j => `<option value="${esc(num(j))}">${esc(j[1])}${j[4] ? ", " + esc(j[4]) : ""}</option>`).join("")}</select>` : ""}
       ${pris.length ? `<button class="plus" style="margin:0" data-aucun>Tout remettre</button>` : ""}</div>
     <div class="rang">${[...mal, ...doute, ...autres.filter(j => pris.includes(num(j)))].map(puce).join("")}</div>
-    <p class="note">${compo(e) ? "Composition officielle publiée." : liste(e) ? mal.length ? "" : loin.length ? "" : "Aucun joueur important n'est annoncé absent en ce moment." : `Pas de liste de blessés publique pour cette équipe : ${mal.length ? "ces habitués manquaient au dernier match, sans garantie pour le prochain." : "tous ses habitués ont joué le dernier match."}`}${loin.length ? ` Absents aussi, mais sans match récent : ${esc(loin.slice(0, 8).join(", "))}${loin.length > 8 ? ` et ${loin.length - 8} autres` : ""}.` : ""}</p></div>`;
+    <p class="note">${compo(e) ? "Composition officielle publiée." : liste(e) ? mal.length ? "" : loin.length ? "" : "Aucun joueur important n'est annoncé absent en ce moment." : `Pas de liste de blessés publique pour cette équipe : ${mal.length ? "ces habitués manquaient au dernier match, sans garantie pour le prochain." : "tous ses habitués ont joué le dernier match."}`}${loin.length ? ` ${mal.length ? "Absents aussi, mais" : "Absents,"} sans match récent : ${esc(loin.slice(0, 8).join(", "))}${loin.length > 8 ? ` et ${loin.length - 8} autres` : ""}.` : ""}</p></div>`;
 }
 
 /* ------------------------------------------------------------------ confrontations : cette saison (D.m) et celles d'avant (c-*.json, charge quand on en a besoin) */
@@ -412,8 +413,8 @@ function confrontations(a, b) {                      // vu du cote de a
   const n = [l.filter(m => pts(m)[0] > pts(m)[1]).length, l.filter(m => pts(m)[0] < pts(m)[1]).length], nuls = l.length - n[0] - n[1], dix = l.slice(0, 10), U = cfg(X).unite;
   return `<p class="note"><b>${esc(court(a))} ${n[0]}</b> victoire${n[0] > 1 ? "s" : ""}, <b>${esc(court(b))} ${n[1]}</b>${nuls ? `, ${s_(nuls, "nul")}` : ""}, sur ${s_(l.length, "match")} depuis ${MOIS[+l[l.length - 1][0].slice(5, 7) - 1]} ${l[l.length - 1][0].slice(0, 4)}.
       ${dix.length > 1 ? `Sur les ${dix.length} derniers : ${n1(moyenne(dix.map(m => m[3] + m[4])))} ${U} au total par match (${esc(court(a))} ${n1(moyenne(dix.map(m => pts(m)[0])))}, ${esc(court(b))} ${n1(moyenne(dix.map(m => pts(m)[1])))}).` : ""}</p>
-    <div class="bord"><table><thead><tr><th>Date</th><th>Domicile</th><th>Score</th><th>Extérieur</th><th>Total</th></tr></thead><tbody>${l.slice(0, long).map(m => { const g = m[3] > m[4], p = m[3] < m[4];
-      return `<tr><td>${dateLongue(m[0])}${m[5] ? ` <span class="petit">play-offs</span>` : ""}</td><td>${g ? `<b>${esc(court(m[1]))}</b>` : esc(court(m[1]))}</td><td><span class="pastille ${g || p ? (pts(m)[0] > pts(m)[1] ? "g" : "p") : "n"}">${m[3]}-${m[4]}</span></td><td>${p ? `<b>${esc(court(m[2]))}</b>` : esc(court(m[2]))}</td><td>${m[3] + m[4]}</td></tr>`; }).join("")}</tbody></table></div>
+    <div class="bord faces"><table><thead><tr><th>Date</th><th>Domicile</th><th>Score</th><th>Extérieur</th><th>Total</th></tr></thead><tbody>${l.slice(0, long).map(m => { const g = m[3] > m[4], p = m[3] < m[4];
+      return `<tr><td>${dateLongue(m[0])}${m[5] ? ` <span class="petit po">play-offs</span>` : ""}</td><td>${g ? `<b>${esc(court(m[1]))}</b>` : esc(court(m[1]))}</td><td><span class="pastille ${g || p ? (pts(m)[0] > pts(m)[1] ? "g" : "p") : "n"}">${m[3]}-${m[4]}</span></td><td>${p ? `<b>${esc(court(m[2]))}</b>` : esc(court(m[2]))}</td><td>${m[3] + m[4]}</td></tr>`; }).join("")}</tbody></table></div>
     ${l.length > long ? `<button class="plus" data-cf="${esc(cle)}">Voir les ${l.length} matchs</button>` : ""}${CF[X] ? "" : `<p class="note">Chargement des saisons d'avant…</p>`}`;
 }
 function montrerCF(a, b) {                           // remplit #face, puis le complete quand les saisons d'avant arrivent
@@ -615,30 +616,36 @@ const moyennesMatch = l => { l = l.filter(Boolean).map(e => [e, parEquipe(e)]).f
 
 /* ------------------------------------------------------------------ une equipe avec et sans certains joueurs : ses scores, puis ce que font les autres */
 let tousSans = false;
-const avecEux = (e, l) => { const F = feuilles(e); return (D.par[e] || []).filter(m => F.has(m.k) && l.every(j => F.get(m.k).has(num(j)))); };
+const releves = e => { const F = feuilles(e); return (D.par[e] || []).filter(m => F.has(m.k)); };      // ses matchs dont on a la feuille
+const avecEux = (e, l) => { const F = feuilles(e); return releves(e).filter(m => l.every(j => F.get(m.k).has(num(j)))); };
+function autresMatchs(e, l, s) {                     // a quoi comparer les matchs sans eux : ceux ou ils jouaient tous ou, s'il y en a trop peu, tous ses autres matchs -> [matchs, tous presents]
+  const a = avecEux(e, l), k = new Set(s.map(m => m.k));
+  return l.length === 1 || a.length >= 5 ? [a, true] : [releves(e).filter(m => !k.has(m.k)), false];
+}
 function tableauSans(e, l) {                         // une ligne sans eux tous, une sans chacun, une avec eux
   const s = sansEux(e, l), a = avecEux(e, l), un = l.length === 1, pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]];
-  const ligne = (nom, ms) => { const p = ms.map(pts), v = p.filter(([x, y]) => x > y).length; return `<tr><td>${esc(nom)}</td><td>${ms.length}</td>${ms.length ? `<td><b>${n1(moyenne(p.map(x => x[0])))}</b></td><td>${n1(moyenne(p.map(x => x[1])))}</td><td>${n1(moyenne(p.map(([x, y]) => x + y)))}</td><td>${v} sur ${ms.length}</td>` : "<td>–</td><td>–</td><td>–</td><td>–</td>"}</tr>`; };
+  if (un && !s.length) return "";
+  const ligne = (nom, ms) => { const p = ms.map(pts), v = p.filter(([x, y]) => x > y).length; return !ms.length ? "" : `<tr><td>${esc(nom)}</td><td>${ms.length}</td><td><b>${n1(moyenne(p.map(x => x[0])))}</b></td><td>${n1(moyenne(p.map(x => x[1])))}</td><td>${n1(moyenne(p.map(([x, y]) => x + y)))}</td><td>${v} sur ${ms.length}</td></tr>`; };
   return `<div class="bord sansr"><table><thead><tr><th></th><th>Matchs</th><th>Marqués</th><th>Encaissés</th><th>Total</th><th>Victoires</th></tr></thead><tbody>
-    ${ligne(un ? "Sans " + famille(l[0], l) : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + famille(j, l), sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}</tbody></table></div>`;
+    ${ligne(un ? "Sans " + famille(l[0], l) : "Sans eux tous", s)}${un ? "" : l.slice(0, 8).map(j => ligne("Sans " + famille(j, l), sansEux(e, [j]))).join("")}${ligne(un ? "Avec lui" : "Avec eux tous", a)}${ligne("Tous ses matchs", releves(e))}</tbody></table></div>`;
 }
 function bilanSans(e) {
   const l = retires(e), U = cfg(X).unite;
   if (!l.length) return "";
-  const s = sansEux(e, l), a = avecEux(e, l), pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]], un = l.length === 1, diff = s.length && a.length ? moyenne(s.map(m => pts(m)[0])) - moyenne(a.map(m => pts(m)[0])) : 0;
-  return `${s.length ? `<p class="note"><b>${esc(court(e))}</b> marque ${s.length > 1 ? "en moyenne " : ""}<b>${n1(moyenne(s.map(m => pts(m)[0])))} ${U}</b> sans ${esc(nommer(l))}${a.length ? `, contre ${n1(moyenne(a.map(m => pts(m)[0])))} quand ${un ? "il joue" : "ils jouent tous"} (${diff >= 0 ? "+" : "−"}${n1(Math.abs(diff))})` : ""}.${s.length < 5 ? ` Sur ${s_(s.length, "match")} seulement : à prendre avec prudence.` : ""}</p>`
+  const s = sansEux(e, l), [a, complets] = autresMatchs(e, l, s), pts = m => m[1] === e ? [m[3], m[4]] : [m[4], m[3]], un = l.length === 1, diff = s.length && a.length ? moyenne(s.map(m => pts(m)[0])) - moyenne(a.map(m => pts(m)[0])) : 0;
+  return `${s.length ? `<p class="note"><b>${esc(court(e))}</b> marque ${s.length > 1 ? "en moyenne " : ""}<b>${n1(moyenne(s.map(m => pts(m)[0])))} ${U}</b> sans ${esc(nommer(l))}${a.length ? `, contre ${n1(moyenne(a.map(m => pts(m)[0])))} ${!complets ? "dans ses autres matchs" : un ? "quand il joue" : "quand ils jouent tous"} (${diff >= 0 ? "+" : "−"}${n1(Math.abs(diff))})` : ""}.${s.length < 5 ? ` Sur ${s_(s.length, "match")} seulement : à prendre avec prudence.` : ""}</p>`
       : `<p class="note">Aucun match sans ${un ? esc(l[0][1]) : "eux tous à la fois"}${X === "NBA" || X === "Foot US" ? " cette saison" : " parmi ceux dont on a la feuille"}${un ? "." : " : regarde chacun à part."}</p>`}
-    ${tableauSans(e, l)}${s.length && a.length > 1 ? autresSans(e, l, s, a) : ""}`;
+    ${tableauSans(e, l)}${s.length && a.length > 1 ? autresSans(e, l, s, a, complets) : ""}`;
 }
-function autresSans(e, l, s, a) {                    // ce que les autres font de plus ou de moins dans ces matchs-la
+function autresSans(e, l, s, a, complets) {                    // ce que les autres font de plus ou de moins dans ces matchs-la
   const C = cfg(X), ks = new Set(s.map(m => m.k)), ka = new Set(a.map(m => m.k)), M_ = C.moyennes, val = (c, g) => C.stats[c] ? valeur(c, g) : g.v(c), r = M_.indexOf(C.defaut);
   const nom = c => C.stats[c] ? (C.table.find(t => t[1] === c) || [C.stats[c][1]])[0] : "Min";
   const js = D.j.filter(j => j[2] === e && !l.includes(j) && !muet(j)).map(j => { const g = j[3].filter(g => equipeDe(g) === e), x = g.filter(g => ks.has(g[0])), y = g.filter(g => ka.has(g[0])); return [j, x.length, M_.map(c => [moyenne(x.map(g => val(c, g))), moyenne(y.map(g => val(c, g)))]), y.length]; })
-    .filter(([j, n, , m]) => n && m > 1 && compte(j)).sort((x, y) => (y[2][r][0] - y[2][r][1]) - (x[2][r][0] - x[2][r][1]));
+    .filter(([j, n, , m]) => n && n >= s.length / 4 && m > 1 && compte(j)).sort((x, y) => (y[2][r][0] - y[2][r][1]) - (x[2][r][0] - x[2][r][1]));
   if (!js.length) return "";
   const n = tousSans ? js.length : 10;
   return `<h2>Ce que font les autres dans ces matchs</h2><div class="bord moy"><table><thead><tr><th>Joueur</th><th>Matchs</th>${M_.map(c => `<th>${nom(c)}</th>`).join("")}</tr></thead><tbody>${js.slice(0, n).map(([j, k, v]) => `<tr class="lien" data-h="${lienJ(j)}"><td><a href="${lienJ(j)}">${esc(j[1])}</a></td><td>${k}</td>${v.map(([x, y]) => { const d = x - y; return `<td>${n1(x)}${Math.abs(d) >= .05 ? `<span class="${d > 0 ? "bon" : "mal"}">${d > 0 ? "+" : "−"}${n1(Math.abs(d))}</span>` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="note">À côté de chaque moyenne : la différence avec les matchs où ${l.length > 1 ? "ils jouaient tous" : `${esc(l[0][1])} jouait`}. Classés par ${C.stats[C.defaut][0]} en plus.</p>${js.length > n ? `<button class="plus" data-tous-sans>Voir les ${js.length} joueurs</button>` : ""}`;
+    <p class="note">À côté de chaque moyenne : la différence avec ${!complets ? "ses autres matchs" : `les matchs où ${l.length > 1 ? "ils jouaient tous" : `${esc(l[0][1])} jouait`}`}. Classés par ${C.stats[C.defaut][0]} en plus.</p>${js.length > n ? `<button class="plus" data-tous-sans>Voir les ${js.length} joueurs</button>` : ""}`;
 }
 
 /* ------------------------------------------------------------------ une equipe, l'accueil */
@@ -646,7 +653,8 @@ let E = {e: null, contre: null};                     // l'adversaire choisi dans
 function peindreEquipe(e) {
   const C = cfg(X), pro = prochain(e), o = pro && (pro[4] === e ? pro[5] : pro[4]), n = X === "Football" || X === "Rugby" ? 5 : 10, M_ = C.moyennes;
   const val = (c, g) => C.stats[c] ? valeur(c, g) : g.v(c), nom = c => C.stats[c] ? (C.table.find(t => t[1] === c) || [C.stats[c][1]])[0] : "Min";
-  const l = D.j.filter(j => j[2] === e && !muet(j)).map(j => { const g = j[3].slice(-n); return [j, ...M_.map(c => moyenne(g.map(x => val(c, x))))]; }).sort((a, b) => C.min ? b[1] - a[1] : b[0][3].length - a[0][3].length || b[1] - a[1]);
+  const forme = x => x[M_.indexOf(C.defaut) + 1] * Math.min(n, x[0][3].length);      // hockey : par points marques (les gardiens restent toute la partie sur la glace)
+  const l = D.j.filter(j => j[2] === e && !muet(j)).map(j => { const g = j[3].slice(-n); return [j, ...M_.map(c => moyenne(g.map(x => val(c, x))))]; }).sort((a, b) => X === "Hockey" ? forme(b) - forme(a) || b[1] - a[1] : C.min ? b[1] - a[1] : b[0][3].length - a[0][3].length || b[1] - a[1]);
   const m = [...(D.par[e] || [])].reverse().slice(0, 10), contre = adversaires(e);
   if (o && !contre.includes(o)) contre.push(o);
   contre.sort((a, b) => nomEq(a).localeCompare(nomEq(b)));
