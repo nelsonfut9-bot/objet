@@ -339,7 +339,7 @@ const SOURCE = {"depot": "nelsonfut9-bot/objet", "branche": "cotes"};           
 const SITES = ["Winamax", "Unibet", "Betclic", "PMU", "Vbet", "OlyBet"];
 const DOMAINES = ["winamax.fr", "unibet.fr", "betclic.fr", "pmu.fr", "vbet.fr", "olybet.fr"];
 const SIGNES = {Football: "⚽", Basket: "🏀", Hockey: "🏒", Rugby: "🏉", "Rugby XIII": "🏉", "Foot US": "🏈", Tennis: "🎾", Volley: "🏐", Handball: "🤾", Baseball: "⚾", Snooker: "🎱", "Tennis de table": "🏓", Badminton: "🏸",
-  Boxe: "🥊", MMA: "🥋", "Foot australien": "🏉", Biathlon: "🎿", "Ski alpin": "⛷️", "Saut a ski": "🎿", "Ski freestyle": "🏂", Golf: "⛳", Cyclisme: "🚴", "Formule 1": "🏎️", Speedway: "🏍️"};
+  Boxe: "🥊", MMA: "🥋", "Foot australien": "🏉", Biathlon: "🎿", "Ski alpin": "⛷️", "Saut a ski": "🎿", "Ski freestyle": "🏂", "Ski de fond": "🎿", "Combine nordique": "🎿", "Cyclo-cross": "🚴", Golf: "⛳", Cyclisme: "🚴", "Formule 1": "🏎️", Speedway: "🏍️"};
 const FAMILLES = ["Principaux", "Totaux", "Handicaps", "Buteurs", "Joueurs", "Combinés", "Score exact", "Duos et trios", "Divers"];
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const $ = s => document.querySelector(s);
@@ -548,7 +548,7 @@ const Cotes = SOURCE ? EnLigne : Direct;
 /* ------------------------------------------------------------------ programme des matchs */
 const marchés = n => n + (n > 1 ? " marchés" : " marché");
 const nMatchs = n => n + (n > 1 ? " matchs" : " match");
-const dire = s => s === "Saut a ski" ? "Saut à ski" : s, nomSport = m => m.nba ? "NBA" : dire(m.sport);
+const dire = s => ({"Saut a ski": "Saut à ski", "Combine nordique": "Combiné nordique"})[s] || s, nomSport = m => m.nba ? "NBA" : dire(m.sport);
 function filtres() {
   const q = plat(cherche_liste()).split(/\s+/).filter(Boolean);
   return liste.matchs.filter(m => m.debut > maintenant() - 60 && (!sport || sport === m.sport || sport === "NBA" && m.nba) && (!compet || m.comp === compet)
