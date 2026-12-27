@@ -340,7 +340,7 @@ const SITES = ["Winamax", "Unibet", "Betclic", "PMU", "Vbet", "OlyBet"];
 const DOMAINES = ["winamax.fr", "unibet.fr", "betclic.fr", "pmu.fr", "vbet.fr", "olybet.fr"];
 const SIGNES = {Football: "⚽", Basket: "🏀", Hockey: "🏒", Rugby: "🏉", "Rugby XIII": "🏉", "Foot US": "🏈", Tennis: "🎾", Volley: "🏐", Handball: "🤾", Baseball: "⚾", Snooker: "🎱", "Tennis de table": "🏓", Badminton: "🏸",
   Boxe: "🥊", MMA: "🥋", "Foot australien": "🏉", Biathlon: "🎿", "Ski alpin": "⛷️", "Saut a ski": "🎿", "Ski freestyle": "🏂", "Ski de fond": "🎿", "Combine nordique": "🎿", "Cyclo-cross": "🚴", Golf: "⛳", Cyclisme: "🚴", "Formule 1": "🏎️", Speedway: "🏍️"};
-const FAMILLES = ["Principaux", "Totaux", "Handicaps", "Buteurs", "Joueurs", "Combinés", "Score exact", "Duos et trios", "Divers"];
+const FAMILLES = ["Principaux", "Totaux", "Handicaps", "Buteurs", "Joueurs", "Combinés", "Score exact", "Duos et trios", "Divers", "Autres paris"], AUTRES = 9;
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -359,6 +359,7 @@ const ORIGINE = {gauche: 0, cote: 0, ligne: 0, match: 0, ordre: {}};     // regl
 let espace = {...ORIGINE, ordre: {}, ...memo.lire("espace", {})}, geste = null;
 const BOOKS_US = ["Pinnacle", "FanDuel", "Kalshi"], DOMAINES_US = ["pinnacle.com", "fanduel.com", "kalshi.com"];
 let us = memo.lire("us", false);                     // option : montrer les books americains a cote des sites francais
+let autres = {id: "", g: null, t: 0, v: null};        // paris que nous ne savons pas comparer, pris seulement quand on ouvre leur onglet ou qu'on cherche
 const deplies = new Set(), ouverts = new Set(), avant = new Map(), mouvements = new Map();
 if (!actifs.length) actifs = [0, 1, 2, 3, 4, 5];
 
@@ -496,11 +497,12 @@ const Direct = {
   erreurs(v) { return this.prendre("erreurs" + (v ? "?v=" + v : "")); },
   bilan() { return this.prendre("bilan"); },
   match(id, v, us) { return this.prendre(`match?k=${id}${v ? "&v=" + v : ""}${us ? "&us=1" : ""}`); },
-  rythme: {liste: 10, match: 2.5, ecarts: 8}
+  autres(id, v) { return this.prendre(`autres?k=${id}${v ? "&v=" + v : ""}`); },
+  rythme: {liste: 10, match: 2.5, autres: 6, ecarts: 8}
 };
 const EnLigne = {
   cle: null, sha: null, vu: 0,
-  rythme: {liste: 90, match: 90, ecarts: 90},
+  rythme: {liste: 90, match: 90, autres: 240, ecarts: 90},
   async version() {                                  // derniere copie deposee par le PC
     if (Date.now() - this.vu < 60000) return;
     this.vu = Date.now();
@@ -534,6 +536,7 @@ const EnLigne = {
   async ecarts() { await this.version(); return this.prendre("ecarts"); },
   async erreurs() { await this.version(); return this.prendre("erreurs"); },
   async bilan() { await this.version(); return this.prendre("bilan"); },
+  async autres(id) { await this.version(); return this.prendre("x-" + id); },
   async match(id, v, us) {                           // les books americains sont dans un fichier a part, pris seulement si l'option est allumee
     await this.version();
     const [m, u] = await Promise.all([this.prendre("m-" + id), us ? this.prendre("u-" + id) : null]);
@@ -816,14 +819,14 @@ function peindreMatch() {
     p.querySelector(".b-us").checked = us;
     $("#p-q").value = cherche;
   }
-  const g = match.g, m = match, x0 = fiche(match), [b0, b1] = x0.b || [];
+  const plus = autres.id === match.id && autres.g || [], g = plus.length ? [...match.g, ...plus] : match.g, m = match, x0 = fiche(match), [b0, b1] = x0.b || [];
   const but = cible && g.find(x => x[0] === cible);
   if (but) { famille = but[1]; per = groupePer(but[5]); cherche = ""; $("#p-q").value = ""; deux = false; $("#p-deux").checked = false; deplies.add(but[0]); }
   poser($("#p-tete"), `<a class="retour" href="#/">Tous les matchs</a><h1>${m.dom && m.ext ? `${ic(b0, "", true)}${esc(m.dom)}&nbsp;<i class="et">–</i> ${ic(b1, "", true)}${esc(m.ext)}` : esc(m.lt ? nomComp(x0) : m.titre)}</h1>
     <div class="petit">${logoComp(x0)}${m.lt ? (/spéciaux/.test(x0.comp) ? "Paris qui réunissent les matchs du soir" : "Paris sur toute la saison") : `${x0.comp ? esc(nomComp(x0)) + ", " : ""}${jour(m.debut).toLowerCase()} à ${heure(m.debut)} (${dans(m.debut)})`}. ${marchés(m.n)}${m.c ? `, dont ${m.c.toLocaleString("fr-FR")} paris présents chez plusieurs sites` : ""}.${SOURCE ? ` Cotes vérifiées à ${heure(Math.max(m.t, (liste.matchs.find(x => x.id === m.id) || {}).r || 0))}.` : ""}</div>${(m.ec || []).filter(x => actifs.includes(x[6])).slice(0, 4).map(x =>
       `<button class="repere" data-g="${esc(x[8])}"><b>${cote(val(x[5], x[6]))}</b>${icSite(x[6])} ${SITES[x[6]]} : ${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}, ${esc(x[5][0])}${x[1] > 0 ? ` (valeur +${pct(x[1], 0)})` : ""}${direUs(x[5], x[9])}</button>`).join("")}`);
-  const gros = grosEcarts(g);
-  const fams = FAMILLES.map((n, i) => [n, i, i ? g.filter(x => x[1] === i).length : g.filter(x => x[2]).length]).filter(x => x[2]);
+  const gros = grosEcarts(match.g);
+  const fams = FAMILLES.map((n, i) => [n, i, i === AUTRES ? m.a || 0 : i ? g.filter(x => x[1] === i).length : g.filter(x => x[2]).length]).filter(x => x[2]);
   if (gros.length) fams.splice(1, 0, ["Plus gros écarts", -1, gros.length]);
   if (us && match.us && Object.keys(match.us).length) fams.splice(1, 0, ["Contre les US", -2, 1]);
   if (!fams.some(x => x[1] === famille)) famille = fams.length ? fams[0][1] : 0;
@@ -840,18 +843,20 @@ function peindreMatch() {
     html.set(z, "ecarts" + famille);
     let s = z.querySelector(":scope > .marche[data-g='*']");
     if (!s) { s = Object.assign(document.createElement("section"), {className: "marche"}); s.dataset.g = "*"; z.replaceChildren(s); }
-    poser(s, famille === -2 ? htmlContreUs(contreUs(g)) : htmlEcarts(gros));
+    poser(s, famille === -2 ? htmlContreUs(contreUs(match.g)) : htmlEcarts(gros));
     return;
   }
-  const l = choisir(g);
-  if (!l.length) { z.innerHTML = `<p class="pas">${cherche ? "Rien ne correspond dans ce match. Essaie un nom de joueur ou un mot du marché." : "Aucun marché ici avec les sites cochés."}</p>`; html.delete(z); return; }
+  const l = choisir(g), attend = m.a && (famille === AUTRES || cherche) && autres.id !== m.id;
+  if (attend && prochain.autres <= maintenant()) setTimeout(tourner, 0);
+  if (!l.length) { z.innerHTML = `<p class="pas">${attend ? "Chargement des autres paris…" : famille === AUTRES && !cherche ? "Pas encore de copie de ces paris. Ils arrivent dans quelques minutes." : cherche ? "Rien ne correspond dans ce match. Essaie un nom de joueur ou un mot du marché." : "Aucun marché ici avec les sites cochés."}</p>`; html.delete(z); return; }
   const ids = l.map(x => x[0]).join("\n");
   if (html.get(z) !== ids) {
     html.set(z, ids);
     const vieux = new Map([...z.querySelectorAll(":scope > .marche")].map(e => [e.dataset.g, e]));
     z.replaceChildren(...l.map(x => { const e = vieux.get(x[0]) || Object.assign(document.createElement("section"), {className: "marche"}); e.dataset.g = x[0]; return e; }));
   }
-  [...z.children].forEach((e, i) => poser(e, htmlMarche(l[i])));
+  const mot = famille === AUTRES && !cherche ? `<p class="petit note">Paris spéciaux : un seul site les propose, ou chacun les écrit à sa façon. Ils sont montrés tels quels, sans comparaison${autres.t ? `, relevés à ${heure(autres.t)}` : ""}.</p>` : "";
+  [...z.children].forEach((e, i) => poser(e, (i ? "" : mot) + htmlMarche(l[i])));
   if (but) {
     cible = "";
     const e = [...z.children].find(x => x.dataset.g === but[0]);
@@ -925,7 +930,7 @@ function aller() {
     [deplies, ouverts, avant, mouvements].forEach(x => x.clear());
     $("#page").innerHTML = ""; html.delete($("#page"));
     $("#page").scrollTop = 0; if (innerWidth < 1000) scrollTo(0, 0);
-    prochain.match = 0;
+    prochain.match = prochain.autres = 0;
   }
   if (!m) { if (vue === "match") { $("#page").innerHTML = ""; html.delete($("#page")); if (innerWidth < 1000) requestAnimationFrame(() => scrollTo(0, v === "liste" ? retourY : 0)); } ident = ""; match = null; prochain.ecarts = Math.min(prochain.ecarts, maintenant()); }
   vue = v;
@@ -933,7 +938,7 @@ function aller() {
   tourner();
 }
 let retourY = 0;
-const prochain = {liste: 0, match: 0, ecarts: 0};
+const prochain = {liste: 0, match: 0, autres: 0, ecarts: 0};
 let enCours = false;
 async function tourner() {
   if (enCours || document.hidden) return;
@@ -948,6 +953,11 @@ async function tourner() {
         else if (r.g) { noterMouvements(r); match = r; } else Object.assign(match, r);
       }
       prochain.match = maintenant() + Cotes.rythme.match;
+    }
+    if (vue === "match" && match && match.id === ident && match.a && (famille === AUTRES || cherche) && t >= prochain.autres) {
+      const id = ident, r = await Cotes.autres(id, autres.id === id ? autres.v : null);
+      if (id === ident) { if (r && r.g) autres = {id, g: r.g, t: r.t, v: r.v}; else if (r && autres.id === id) autres.t = r.t; else autres = {id, g: [], t: 0, v: null}; }
+      prochain.autres = maintenant() + Cotes.rythme.autres;
     }
     if (vue !== "match" && t >= prochain.ecarts) { const e = await Cotes.ecarts(); if (e) ecarts = e; prochain.ecarts = maintenant() + Cotes.rythme.ecarts; }
     if (panne && !panne.startsWith("Ce match")) panne = "";
