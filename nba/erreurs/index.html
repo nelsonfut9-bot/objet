@@ -494,7 +494,7 @@ function peindreCanaux() {
   const plein = [], vides = [];
   for (const [c] of [[""], ...CANAUX]) {
     const l = grouper(fil.filter(f => solide(f) && dansCanal(f, c))), n = l.filter(x => cours(x.f)).length, der = l.length && l.reduce((a, b) => b.f.t > a.f.t ? b : a).f, neuf = nonLues(c);
-    const h = `<a class="canal${c === canal ? " on" : ""}${der ? "" : " vide"}" href="#/${c}${vue === "bilan" ? (c ? "/" : "") + "bilan" : ""}"${c === canal ? ' aria-current="true"' : ""}>${signeCanal(c)}<span><b>${esc(nomCanal(c))}${n ? `<i class="nb">${n}</i>` : ""}</b><small>${n ? `<em>${n} en cours</em>, ` : ""}${
+    const h = `<a class="canal${c === canal ? " on" : ""}${der ? "" : " vide"}" href="#/${c}${vue === "bilan" || vue === "live" ? (c ? "/" : "") + (vue === "live" && c === "nba" ? "live" : "bilan") : ""}"${c === canal ? ' aria-current="true"' : ""}>${signeCanal(c)}<span><b>${esc(nomCanal(c))}${n ? `<i class="nb">${n}</i>` : ""}</b><small>${n ? `<em>${n} en cours</em>, ` : ""}${
       der ? `${mid(der) ? "Middle" : `${SITES[der.i]} ${cote(der.k)}`}, ${esc(der.p)}` : "rien ces derniers jours"}</small></span><span class="d"><span>${der ? (paris(der.t).n === paris(maintenant()).n ? heure(der.t) : paris(der.t).n === paris(maintenant()).n - 1 ? "hier" : `${paris(der.t).j}/${paris(der.t).m + 1}`) : ""}</span>${
       neuf ? `<i title="${neuf} nouvelle${neuf > 1 ? "s" : ""} depuis ta dernière visite">${neuf}</i>` : ""}</span></a>`;
     (der || !c || c === canal ? plein : vides).push(h);
@@ -647,10 +647,10 @@ function peindreFil() {
 let plusLoin = 60;
 function peindreFronton() {
   const l = grouper(fil.filter(f => solide(f) && dansCanal(f, canal))), n = l.filter(x => cours(x.f) && !mid(x.f)).length, nm = l.filter(x => cours(x.f) && mid(x.f)).length, fini = l.filter(x => !cours(x.f)), d = milieu(fini.filter(x => !x.f.live).map(x => x.f.du).filter(x => x));
-  const t = vue === "bilan" ? "Une unité jouée sur chaque erreur, à la cote repérée." : `${n || nm ? `<b>${[n && `${n} erreur${n > 1 ? "s" : ""}`, nm && `${nm} middle${nm > 1 ? "s" : ""}`].filter(Boolean).join(" et ")} en cours.</b> ` : ""}${fini.length ? `${fini.length} terminée${fini.length > 1 ? "s" : ""} ces derniers jours${d && fini.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}.` : ""}${
+  const t = vue === "live" ? "Chaque alerte envoyée pendant les matchs, sur les joueurs. Un pari compte une seule fois, à la cote de sa première alerte, avec une unité jouée sur chacun. Mis à jour après chaque match." : vue === "bilan" ? "Une unité jouée sur chaque erreur, à la cote repérée." : `${n || nm ? `<b>${[n && `${n} erreur${n > 1 ? "s" : ""}`, nm && `${nm} middle${nm > 1 ? "s" : ""}`].filter(Boolean).join(" et ")} en cours.</b> ` : ""}${fini.length ? `${fini.length} terminée${fini.length > 1 ? "s" : ""} ces derniers jours${d && fini.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}.` : ""}${
     canal === "nba" ? ` Les paris de valeur et leur suivi restent sur la page <a href="../">NBA</a>.` : ""}`;
   const v = canal ? canal + "/" : "";
-  poser($("#fronton"), `<h1>${signeCanal(canal)}${esc(nomCanal(canal))}</h1><div class="onglets"><a href="#/${canal}" class="${vue === "fil" ? "on" : ""}">Le fil</a><a href="#/${v}bilan" class="${vue === "bilan" ? "on" : ""}">Bilan</a></div>${t ? `<p>${t}</p>` : ""}`);
+  poser($("#fronton"), `<h1>${signeCanal(canal)}${esc(nomCanal(canal))}</h1><div class="onglets"><a href="#/${canal}" class="${vue === "fil" ? "on" : ""}">Le fil</a><a href="#/${v}bilan" class="${vue === "bilan" ? "on" : ""}">Bilan</a>${!canal || canal === "nba" ? `<a href="#/nba/live" class="${vue === "live" ? "on" : ""}">Bilan live NBA</a>` : ""}</div>${t ? `<p>${t}</p>` : ""}`);
 }
 
 /* ------------------------------------------------------------------ bilan. Ligne : [heure, canal, site, famille, cote, valeur, duree, fin, valeur au coup d'envoi, resultat, gain, genre, type, TRJ croise] */
@@ -714,6 +714,57 @@ function peindreBilan() {
     ${tableau("Par TRJ croisé", "Erreurs où deux sites, en face à face, rendent plus que la mise.", l.filter(x => x[TR]), x => TRJS.findIndex(c => x[TR] >= c[1] && x[TR] < c[2]), i => TRJS[i][0], (a, b) => a[0] - b[0])}`);
 }
 
+/* ------------------------------------------------------------------ bilan du live. Ligne : voir suivi.bilan_live */
+const LV = {T: 0, M: 1, J: 2, P: 3, S: 4, L: 5, C: 6, I: 7, F: 8, R: 9, G: 10, Q: 11, D: 12, E: 13, U: 14};
+let lv = Object.assign({sens: "moins", site: -1, jours: 0}, memo.lire("err_live", {})), lvTout = false;
+const regleL = x => x[LV.E] === "G" || x[LV.E] === "P", virgule = (x, d = 2) => x.toFixed(d).replace(".", ",").replace("-", "−");
+function mesureL(l) { const n = l.length, g = l.filter(x => x[LV.E] === "G").length, u = somme(l.map(x => x[LV.U] || 0)); return {n, g, u, roi: n ? u / n : 0, cote: n ? somme(l.map(x => x[LV.C])) / n : 0}; }
+function fourchette(l) {                             // rendement a 95 % : on retire au hasard les joueurs (les paris d'un meme joueur gagnent ou perdent ensemble)
+  const par = new Map(); let s = 7;
+  for (const x of l) { const k = x[LV.M] + x[LV.J], y = par.get(k) || [0, 0]; par.set(k, [y[0] + (x[LV.U] || 0), y[1] + 1]); }
+  const v = [...par.values()], r = [], hasard = () => (s = s * 16807 % 2147483647) / 2147483647;
+  if (v.length < 5) return null;
+  for (let i = 0; i < 600; i++) { let a = 0, b = 0; for (let k = 0; k < v.length; k++) { const y = v[Math.floor(hasard() * v.length)]; a += y[0]; b += y[1]; } r.push(a / b); }
+  r.sort((a, b) => a - b);
+  return [r[15], r[584]];
+}
+function tableauL(titre, note, l, cle, nom, ordre) {
+  const g = new Map();
+  for (const x of l) { const k = cle(x); if (k === null || k < 0) continue; g.has(k) ? g.get(k).push(x) : g.set(k, [x]); }
+  if (!g.size) return "";
+  return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table><thead><tr><th></th><th>Paris</th><th>Gagnés</th><th>Rendement</th><th>Gain</th><th>Cote</th></tr></thead><tbody>${[...g].sort(ordre || ((a, b) => b[1].length - a[1].length)).map(([k, x]) => { const m = mesureL(x), t = teinte(m.u);
+    return `<tr><td>${nom(k, x)}</td><td>${m.n}</td><td title="${m.g} sur ${m.n}">${pct(m.g / m.n, 0)}</td><td class="${t}">${signePct(m.roi)}</td><td class="${t}">${unites(m.u)}</td><td>${virgule(m.cote)}</td></tr>`; }).join("")}</tbody></table></div>`;
+}
+const COTES_L = [["Moins de 1,50", 0, 1.5], ["1,50 à 1,80", 1.5, 1.8], ["1,80 à 2,00", 1.8, 2], ["2,00 à 2,50", 2, 2.5], ["2,50 et plus", 2.5, 99]], TRJ_L = [["Moins de 102,5 %", 0, 1.02495], ["102,5 à 104 %", 1.02495, 1.04], ["104 à 106 %", 1.04, 1.06], ["106 à 110 %", 1.06, 1.1], ["110 % et plus", 1.1, 99]];
+const DUREE_L = [["Moins de 15 s", 0, 15], ["15 à 60 s", 15, 60], ["1 à 3 min", 60, 180], ["Plus de 3 min", 180, 1e9]], tranche = (T, c) => x => x[c] === null ? -1 : T.findIndex(t => x[c] >= t[1] && x[c] < t[2]), rangs = (a, b) => a[0] - b[0];
+function peindreLive() {
+  const z = $("#z-bilan");
+  if (!bilan) { poser(z, `<p class="pas">Chargement du bilan…</p>`); return; }
+  const PMU = SITES.indexOf("PMU"), brut = (bilan.live || []).filter(x => (!lv.jours || x[LV.T] > maintenant() - lv.jours * 86400) && (lv.site < 0 ? x[LV.I] !== PMU : x[LV.I] === lv.site)), tous = brut.filter(regleL), l = lv.sens === "tous" ? tous : tous.filter(x => x[LV.S] === lv.sens);
+  const sites = [...new Set((bilan.live || []).map(x => x[LV.I]))].sort((a, b) => a - b), attente = brut.filter(x => !x[LV.E] && (lv.sens === "tous" || x[LV.S] === lv.sens)).length;
+  const choix = `<div class="filtres" style="padding:0"><select id="l-sens" aria-label="Sens du pari">${[["moins", "Moins de"], ["plus", "Plus de"], ["tous", "Les deux"]].map(([v, n]) => `<option value="${v}"${v === lv.sens ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <select id="l-site" aria-label="Site">${[[-1, "Tous les sites, sans PMU"], ...sites.map(i => [i, SITES[i] + (i === PMU ? " (retiré du live)" : "")])].map(([v, n]) => `<option value="${v}"${v === lv.site ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <select id="l-jours" aria-label="Période">${[[0, "Depuis le début"], [1, "Dernières 24 h"], [7, "7 derniers jours"], [30, "30 derniers jours"]].map(([v, n]) => `<option value="${v}"${v === lv.jours ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
+  if (!l.length) { poser(z, choix + `<p class="pas" style="padding-left:0">Aucun pari réglé avec ces choix.${attente ? ` ${attente} attendent la fin de leur match.` : ""}</p>`); return; }
+  const m = mesureL(l), f = fourchette(l), nom = lv.sens === "tous" ? "" : lv.sens === "moins" ? " « Moins de »" : " « Plus de »", nMatchs = new Set(l.map(x => x[LV.M] + new Date((x[LV.T] - 43200) * 1000).toDateString())).size;
+  const derniers = [...l].reverse(), vus_ = lvTout ? derniers : derniers.slice(0, 30);
+  poser(z, `${choix}<p style="max-width:72ch;line-height:1.5;margin:14px 0 0"><b>${m.n} paris${nom}</b> réglés sur ${nMatchs} match${nMatchs > 1 ? "s" : ""} : ${m.g} gagnés, soit <b>${pct(m.g / m.n, 0)}</b>, à une cote moyenne de ${virgule(m.cote)}. Gain : <b>${unites(m.u)}</b> unités, soit <b>${signePct(m.roi, 1)}</b>.${attente ? ` ${attente} en attente de la fin de leur match.` : ""}</p>
+    ${f ? `<p class="petit" style="margin-top:6px">Le vrai rendement est sans doute entre ${signePct(f[0])} et ${signePct(f[1])}. ${f[0] > 0 ? "Même le bas de cette fourchette est gagnant." : f[1] < 0 ? "Même le haut de cette fourchette est perdant." : "Tant que cette fourchette contient zéro, le résultat peut encore venir de la chance."}</p>` : ""}
+    ${tableauL("Moins de ou plus de", "", tous, x => x[LV.S], k => k === "moins" ? "Moins de" : "Plus de")}
+    ${gains(l.map(x => { const y = []; y[T] = x[LV.T]; y[RE] = x[LV.E]; y[GA] = x[LV.U]; return y; }))}
+    ${tableauL("Par statistique", "", l, x => x[LV.P], k => esc(k))}
+    ${tableauL("Par cote", "", l, tranche(COTES_L, LV.C), i => COTES_L[i][0], rangs)}
+    ${tableauL("Par TRJ", "", l, tranche(TRJ_L, LV.R), i => TRJ_L[i][0], rangs)}
+    ${tableauL("Par référence en face", "Le site dont la cote contraire a servi de comparaison.", l, x => x[LV.F], i => SITES[i] || "?")}
+    ${tableauL("Par site", "", l, x => x[LV.I], i => `${ic(DOMAINES[i])}${SITES[i] || "?"}`)}
+    ${tableauL("Par moment du match", "", l, x => x[LV.Q], i => i ? `${i}${i > 1 ? "e" : "er"} quart-temps` : "Mi-temps ou avant", rangs)}
+    ${tableauL("Par durée de l'alerte", "", l, tranche(DUREE_L, LV.D), i => DUREE_L[i][0], rangs)}
+    ${tableauL("Par type d'alerte", "", l, x => x[LV.G], i => ["Même ligne", "Ligne voisine", "Middle"][i], rangs)}
+    ${tableauL("Par match", "", l, x => x[LV.M] + "|" + paris(x[LV.T] - 43200).j + " " + MOIS[paris(x[LV.T] - 43200).m], k => `${esc(k.split("|")[0].split(" - ").map(e => e.endsWith("Trail Blazers") ? "Blazers" : e.split(" ").pop()).join(" – "))} <span class="petit">${k.split("|")[1]}</span>`, (a, b) => b[1][0][LV.T] - a[1][0][LV.T])}
+    <h2>Les paris</h2><div class="large"><table><thead><tr><th></th><th>Cote</th><th>Site</th><th>TRJ</th><th>Résultat</th></tr></thead><tbody>${vus_.map(x => `<tr><td>${esc(x[LV.J])}, ${x[LV.L] === .5 && /double/i.test(x[LV.P]) ? esc(x[LV.P].toLowerCase()) : `${x[LV.S] === "moins" ? "moins" : "plus"} de ${String(x[LV.L]).replace(".", ",")} ${esc(x[LV.P].toLowerCase())}`} <span class="petit">${quand(x[LV.T])}</span></td><td>${virgule(x[LV.C])}</td><td>${SITES[x[LV.I]] || "?"}</td><td>${virgule(100 * x[LV.R], 1)} %</td><td class="${x[LV.E] === "G" ? "g" : "p"}">${x[LV.E] === "G" ? "gagné" : "perdu"}</td></tr>`).join("")}</tbody></table></div>
+    ${derniers.length > vus_.length ? `<p><button id="l-tout" class="bouton">Voir les ${derniers.length} paris</button></p>` : ""}`);
+}
+
 /* ------------------------------------------------------------------ etat, navigation */
 function peindreEtat() {
   const e = $("#etat"), a = maintenant() - releve;
@@ -725,7 +776,8 @@ function peindre() {
   peindreEtat();
   peindreCanaux();
   peindreFronton();
-  $("#z-fil").hidden = vue !== "fil"; $("#z-bilan").hidden = vue !== "bilan";
+  $("#z-fil").hidden = vue !== "fil"; $("#z-bilan").hidden = vue === "fil";
+  if (vue === "live") { peindreLive(); return; }
   if (vue === "bilan") { peindreBilan(); return; }
   const n = fil.filter(f => dansCanal(f, canal) && !solide(f) && !f.gr).length;
   poser($("#t-doute"), `Avec les incertaines et les petites${n ? ` (${n})` : ""}`);
@@ -755,12 +807,12 @@ function aller() {
     } else { canal = ""; vue = "fil"; }
     history.replaceState(null, "", "#/" + canal);
   } else {
-    vue = p.includes("bilan") ? "bilan" : "fil";
-    canal = CANAUX.some(x => x[0] === p[0]) ? p[0] : "";
+    vue = p.includes("bilan") ? "bilan" : p.includes("live") ? "live" : "fil";
+    canal = vue === "live" ? "nba" : CANAUX.some(x => x[0] === p[0]) ? p[0] : "";
   }
   if (canal !== avant || !tVu) { vuAvant = canal ? vus[canal] || vus[""] : vus[""]; tVu = Date.now(); if (!cible) plusLoin = 60; }
   if (canal !== avant || vue !== avantVue) { if (innerWidth < 1000) scrollTo(0, 0); else $("#page").scrollTop = 0; }
-  if (vue === "bilan") prochain.bilan = Math.min(prochain.bilan, bilan ? prochain.bilan : 0);
+  if (vue !== "fil") prochain.bilan = Math.min(prochain.bilan, bilan ? prochain.bilan : 0);
   peindre();
   const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"});
   tourner();
@@ -783,7 +835,7 @@ async function tourner() {
   enCours = true;
   try {
     if (maintenant() >= prochain.erreurs) { recevoir(await Cotes.erreurs(version)); prochain.erreurs = maintenant() + (SOURCE ? 60 : 3); }
-    if (vue === "bilan" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) bilan = b; prochain.bilan = maintenant() + (SOURCE ? 600 : 60); }
+    if (vue !== "fil" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) bilan = b; prochain.bilan = maintenant() + (SOURCE ? 600 : 60); }
     panne = "";
   } catch (e) {
     panne = e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : SOURCE ? "Pas de connexion. Nouvel essai automatique." : "Le site ne répond plus sur ce PC. Nouvel essai automatique.";
@@ -809,6 +861,8 @@ const douter = v => { filtre.doute = v; $("#f-doute").checked = v; memo.noter("e
 $("#f-doute").checked = filtre.doute;
 $("#f-doute").addEventListener("change", e => douter(e.target.checked));
 $("#z-bilan").addEventListener("change", e => { if (e.target.id === "f-periode") { periode = +e.target.value; peindreBilan(); } if (e.target.id === "f-doute2") douter(e.target.checked); });
+$("#z-bilan").addEventListener("change", e => { const k = {"l-sens": "sens", "l-site": "site", "l-jours": "jours"}[e.target.id]; if (k) { lv[k] = k === "sens" ? e.target.value : +e.target.value; memo.noter("err_live", lv); lvTout = false; peindreLive(); } });
+$("#z-bilan").addEventListener("click", e => { if (e.target.id === "l-tout") { lvTout = true; peindreLive(); } });
 addEventListener("hashchange", aller);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && fil) { tVu = Date.now(); tourner(); } });
 function entrer(r) {
