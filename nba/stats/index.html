@@ -253,7 +253,7 @@ const SP = {
   Football: {unite: "buts", defaut: "but", moyennes: ["but", "pas", "tirs", "tirsc"],
     stats: {but: ["buts", "Buts", ["but"]], pas: ["passes décisives", "Passes déc.", ["pas"]], dec: ["buts + passes décisives", "Buts+Passes", ["but", "pas"]], tirs: ["tirs", "Tirs", ["tirs"]], tirsc: ["tirs cadrés", "Tirs cadrés", ["tirsc"]],
       faute: ["fautes commises", "Fautes", ["faute"]], jaune: ["cartons jaunes", "Cartons j.", ["jaune"]]},
-    alias: {butr: "but", decr: "dec", tete: "but", cfd: "but", pen: "but", but2mt: "but", vse: "but", butpas: "dec"},
+    alias: {butr: "but", decr: "dec", tete: "but", cfd: "but", pen: "but", but2mt: "but", vse: "but", butpas: "dec", butx: "but", pasx: "pas", decx: "dec"},
     table: [["Titulaire", "tit"], ["Buts", "but"], ["Passes", "pas"], ["Tirs", "tirs"], ["Cadrés", "tirsc"], ["Fautes", "faute"]],
     detail: g => `${g.v("tit") ? "titulaire" : "entré en jeu"}, ${s_(g.v("but"), "but")}, ${s_(g.v("pas"), "passe")}, ${s_(g.v("tirs"), "tir")} dont ${s_(g.v("tirsc"), "cadré")}`},
   Hockey: {unite: "buts", defaut: "pts", moyennes: ["min", "but", "pas", "pts", "tirs"], min: "min", seuil: 9,
