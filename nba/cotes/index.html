@@ -548,11 +548,14 @@ const Cotes = SOURCE ? EnLigne : Direct;
 /* ------------------------------------------------------------------ programme des matchs */
 const marchés = n => n + (n > 1 ? " marchés" : " marché");
 const nMatchs = n => n + (n > 1 ? " matchs" : " match");
-const dire = s => ({"Saut a ski": "Saut à ski", "Combine nordique": "Combiné nordique"})[s] || s, nomSport = m => m.nba ? "NBA" : dire(m.sport);
+const estMatch = m => !m.lt && m.debut > maintenant() - 60;      // lt : paris sur toute une saison (vainqueur, buteur, victoires...), une page par competition
+const nCompets = n => n + (n > 1 ? " compétitions" : " compétition");
+const nomDe = m => m.lt ? nomComp(m) : m.dom && m.ext ? m.dom + " – " + m.ext : m.titre;
+const dire = s => ({"Saut a ski": "Saut à ski", "Combine nordique": "Combiné nordique", LT: "Long terme"})[s] || s, nomSport = m => m.nba ? "NBA" : dire(m.sport);
 function filtres() {
   const q = plat(cherche_liste()).split(/\s+/).filter(Boolean);
-  return liste.matchs.filter(m => m.debut > maintenant() - 60 && (!sport || sport === m.sport || sport === "NBA" && m.nba) && (!compet || m.comp === compet)
-    && q.every(x => plat(`${m.dom} ${m.ext} ${m.titre} ${m.comp} ${m.pays || ""} ${nomSport(m)}`).includes(x)));
+  return liste.matchs.filter(m => (m.lt || estMatch(m)) && (!sport || sport === (m.lt && sport === "LT" ? "LT" : m.sport) || sport === "NBA" && m.nba) && (!compet || m.comp === compet)
+    && q.every(x => plat(`${m.dom} ${m.ext} ${m.titre} ${m.comp} ${m.pays || ""} ${nomSport(m)}${m.lt ? " long terme" : ""}`).includes(x)));
 }
 const cherche_liste = () => $("#q").value;
 function meilleurSite(cotes) {
@@ -571,31 +574,39 @@ function ligneMatch(m) {
     if (m.p[0] === "2") cases.splice(1, 0, "<span></span>");
     o = `<span class="o">${cases.join("")}</span>`;
   }
+  if (m.lt) return `<a class="m${m.id === ident ? " ici" : ""}" href="#/m/${m.id}" draggable="false"><span class="h">${logoComp(m)}</span><span class="e"><b>${esc(nomComp(m))}</b><small>${m.e ? `<em>${m.e} écart${m.e > 1 ? "s" : ""}</em>, ` : ""}${marchés(m.n)}</small></span>${o}</a>`;
   const [b0, b1] = m.b || [], noms = m.dom && m.ext ? `<b>${ic(b0)}${esc(m.dom)}</b><b>${ic(b1)}${esc(m.ext)}</b>` : `<b>${esc(m.titre)}</b>`;
   return `<a class="m${m.id === ident ? " ici" : ""}" href="#/m/${m.id}" draggable="false"><span class="h">${heure(m.debut)}${logoComp(m)}</span><span class="e">${noms}<small>${m.e ? `<em>${m.e} écart${m.e > 1 ? "s" : ""}</em>, ` : ""}${us && m.u ? `<em>${m.u} contre les US</em>, ` : ""}${marchés(m.n)}${m.comp ? ", " + esc(m.comp) : ""}</small></span>${o}</a>`;
 }
 function peindreListe() {
   if (!liste) return;
   const n = {};
-  for (const m of liste.matchs) if (m.debut > maintenant() - 60) { n[m.sport] = (n[m.sport] || 0) + 1; if (m.nba) n.NBA = (n.NBA || 0) + 1; }
-  const sports = Object.entries(n).filter(([s]) => s !== "NBA").sort((a, b) => b[1] - a[1]);
-  if (n.NBA) sports.unshift(["NBA", n.NBA]);
-  if (sport && !n[sport]) sport = "";
-  poser($("#sports"), [["", liste.matchs.length], ...sports].map(([s, k]) => `<button data-s="${esc(s)}" class="${s === sport ? "on" : ""}">${signe(s)}${esc(dire(s)) || "Tous"}<small>${k}</small></button>`).join(""));
+  for (const m of liste.matchs) if (m.lt || estMatch(m)) for (const s of m.nba ? [m.sport, "NBA"] : [m.sport]) n[s] = (n[s] || 0) + (m.lt ? 0 : 1);
+  const longs = liste.matchs.filter(m => m.lt), sports = Object.entries(n).filter(([s]) => s !== "NBA").sort((a, b) => b[1] - a[1]);
+  if (longs.length) sports.unshift(["LT", n.LT = longs.length]);
+  if ("NBA" in n) sports.unshift(["NBA", n.NBA]);
+  if (sport && !(sport in n)) sport = "";
+  poser($("#sports"), [["", liste.matchs.filter(estMatch).length], ...sports].map(([s, k]) => `<button data-s="${esc(s)}" class="${s === sport ? "on" : ""}">${signe(s)}${esc(dire(s)) || "Tous"}<small>${k || ""}</small></button>`).join(""));
   const comps = new Map();
-  if (sport && sport !== "NBA") for (const m of liste.matchs) if (m.sport === sport && m.debut > maintenant() - 60) { const x = comps.get(m.comp); x ? x[1]++ : comps.set(m.comp, [m, 1]); }
+  if (sport && sport !== "NBA") for (const m of liste.matchs) if (m.sport === sport && (m.lt || estMatch(m))) { const x = comps.get(m.comp); x ? x[1] += m.lt ? 0 : 1 : comps.set(m.comp, [m, m.lt ? 0 : 1]); }
   if (compet && !comps.has(compet)) compet = "";
   $("#z-compet").hidden = comps.size < 2;
   const choix = compet && comps.get(compet)[0];
   poser($("#compet"), choix ? `${logoComp(choix)}<span>${esc(nomComp(choix))}</span>` : `<span>Toutes les compétitions</span>`);
   poser($("#l-compet"), [["", null, 0], ...[...comps].map(([c, [m, k]]) => [c, m, k]).sort((a, b) => a[0].localeCompare(b[0]))].map(([c, m, k]) =>
     `<button data-c="${esc(c)}" class="${c === compet ? "on" : ""}">${m ? logoComp(m) : ""}<span>${m ? esc(nomComp(m) || "Autres") : "Toutes"}</span>${k ? `<small>${k}</small>` : ""}</button>`).join(""));
-  const l = filtres(), out = [];
+  const tout = filtres(), l = tout.filter(m => !m.lt), lt = tout.filter(m => m.lt).sort((a, b) => b.c - a.c), out = [];
   let j = "";
   for (const m of l) {
     const x = jour(m.debut);
     if (x !== j) { out.push(`<div class="jour"><span>${x}</span><span class="petit">${nMatchs(l.filter(y => jour(y.debut) === x).length)}</span></div>`); j = x; }
     out.push(ligneMatch(m));
+  }
+  if (lt.length) {                                   // paris sur toute une saison : apres les matchs, ou seuls, sport par sport, dans « Long terme »
+    const bloc = (titre, l) => out.push(`<div class="jour"><span>${titre}</span><span class="petit">${nCompets(l.length)}</span></div>`, ...l.map(ligneMatch));
+    if (sport === "LT") for (const [s] of sports) { const x = lt.filter(m => m.sport === s); if (x.length) bloc(signe(s) + " " + esc(dire(s)), x); }
+    else if (sport || cherche_liste()) bloc("Long terme", lt);
+    else out.push(`<div class="jour"><span>Long terme</span><button class="suite" data-lt="1">Voir les ${nCompets(lt.length)}</button></div>`);
   }
   poser($("#liste"), out.join("") || `<p class="pas">${liste.matchs.length ? "Aucun match ne correspond. Efface la recherche ou choisis un autre sport." : "Les matchs arrivent : le moteur vient de démarrer, encore une minute."}</p>`);
 }
@@ -808,8 +819,8 @@ function peindreMatch() {
   const g = match.g, m = match, x0 = fiche(match), [b0, b1] = x0.b || [];
   const but = cible && g.find(x => x[0] === cible);
   if (but) { famille = but[1]; per = groupePer(but[5]); cherche = ""; $("#p-q").value = ""; deux = false; $("#p-deux").checked = false; deplies.add(but[0]); }
-  poser($("#p-tete"), `<a class="retour" href="#/">Tous les matchs</a><h1>${m.dom && m.ext ? `${ic(b0, "", true)}${esc(m.dom)}&nbsp;<i class="et">–</i> ${ic(b1, "", true)}${esc(m.ext)}` : esc(m.titre)}</h1>
-    <div class="petit">${logoComp(x0)}${x0.comp ? esc(nomComp(x0)) + ", " : ""}${jour(m.debut).toLowerCase()} à ${heure(m.debut)} (${dans(m.debut)}). ${marchés(m.n)}${m.c ? `, dont ${m.c.toLocaleString("fr-FR")} paris présents chez plusieurs sites` : ""}.${SOURCE ? ` Cotes vérifiées à ${heure(Math.max(m.t, (liste.matchs.find(x => x.id === m.id) || {}).r || 0))}.` : ""}</div>${(m.ec || []).filter(x => actifs.includes(x[6])).slice(0, 4).map(x =>
+  poser($("#p-tete"), `<a class="retour" href="#/">Tous les matchs</a><h1>${m.dom && m.ext ? `${ic(b0, "", true)}${esc(m.dom)}&nbsp;<i class="et">–</i> ${ic(b1, "", true)}${esc(m.ext)}` : esc(m.lt ? nomComp(x0) : m.titre)}</h1>
+    <div class="petit">${logoComp(x0)}${m.lt ? "Paris sur toute la saison" : `${x0.comp ? esc(nomComp(x0)) + ", " : ""}${jour(m.debut).toLowerCase()} à ${heure(m.debut)} (${dans(m.debut)})`}. ${marchés(m.n)}${m.c ? `, dont ${m.c.toLocaleString("fr-FR")} paris présents chez plusieurs sites` : ""}.${SOURCE ? ` Cotes vérifiées à ${heure(Math.max(m.t, (liste.matchs.find(x => x.id === m.id) || {}).r || 0))}.` : ""}</div>${(m.ec || []).filter(x => actifs.includes(x[6])).slice(0, 4).map(x =>
       `<button class="repere" data-g="${esc(x[8])}"><b>${cote(val(x[5], x[6]))}</b>${icSite(x[6])} ${SITES[x[6]]} : ${esc(x[3])}${x[4] ? ", " + esc(x[4]) : ""}, ${esc(x[5][0])}${x[1] > 0 ? ` (valeur +${pct(x[1], 0)})` : ""}${direUs(x[5], x[9])}</button>`).join("")}`);
   const gros = grosEcarts(g);
   const fams = FAMILLES.map((n, i) => [n, i, i ? g.filter(x => x[1] === i).length : g.filter(x => x[2]).length]).filter(x => x[2]);
@@ -865,8 +876,8 @@ function peindreEcarts() {
   const p = $("#page");
   if (!ecarts || !liste) { poser(p, `<p class="pas">${esc(panne) || "Chargement…"}</p>`); return; }
   const par = Object.fromEntries(liste.matchs.map(m => [m.id, m]));
-  const bon = i => par[i] && (!sport || sport === par[i].sport || sport === "NBA" && par[i].nba);
-  const tete = (m, g, fin) => `<a href="#/m/${m.id}/${encodeURIComponent(g || "")}">${logoComp(m)}<span>${jour(m.debut) === "Aujourd'hui" ? "" : jour(m.debut).split(" ").slice(0, 2).join(" ") + " "}${heure(m.debut)}, ${esc(m.dom && m.ext ? m.dom + " – " + m.ext : m.titre)}</span><b>${fin}</b></a>`;
+  const bon = i => par[i] && (!sport || sport === par[i].sport || sport === "NBA" && par[i].nba || sport === "LT" && par[i].lt);
+  const tete = (m, g, fin) => `<a href="#/m/${m.id}/${encodeURIComponent(g || "")}">${logoComp(m)}<span>${m.lt ? "Long terme" : (jour(m.debut) === "Aujourd'hui" ? "" : jour(m.debut).split(" ").slice(0, 2).join(" ") + " ") + heure(m.debut)}, ${esc(nomDe(m))}</span><b>${fin}</b></a>`;
   const nom = (titre, sous) => `<div class="nom">${esc(titre)}${sous ? `, ${esc(sous)}` : ""}</div>`;
   const ec = ecarts.ec.filter(x => bon(x[0]) && actifs.includes(x[6]) && mieux(x[5]) === val(x[5], x[6]));
   const t = ecarts.trj.filter(x => bon(x[0])).map(x => [trj(x[4]), x]).filter(x => x[0] >= .93).sort((a, b) => b[0] - a[0]).slice(0, 60);
@@ -891,7 +902,7 @@ function peindreEtat() {
   const e = $("#etat");
   if (panne) { poser(e, `<span class="point"></span>${esc(panne)}`); return; }
   if (!liste) return;
-  poser(e, SOURCE ? `<span class="point"></span><span>${age(maintenant() - liste.t) === "1 s" ? "à l'instant" : '<span class="court">relevé </span>il y a ' + age(maintenant() - liste.t)}</span>` : `<span class="point direct"></span><span>en direct<span class="court">, ${nMatchs(liste.matchs.length)}</span></span>`);
+  poser(e, SOURCE ? `<span class="point"></span><span>${age(maintenant() - liste.t) === "1 s" ? "à l'instant" : '<span class="court">relevé </span>il y a ' + age(maintenant() - liste.t)}</span>` : `<span class="point direct"></span><span>en direct<span class="court">, ${nMatchs(liste.matchs.filter(estMatch).length)}</span></span>`);
 }
 function peindre() { if (!geste) repeindre(); }        // un glissement en cours : l'affichage attend qu'on relache
 function repeindre() {
@@ -966,7 +977,7 @@ function poserEspaces() {                            // les reglages gardes, lim
   $("#b-origine").hidden = !derange();
 }
 function regler(k, v) { espace[k] = Math.round(v * 10) / 10; poserEspaces(); }
-const cleOrdre = () => (match.nba ? "NBA" : match.sport) + "|" + famille;
+const cleOrdre = () => (match.lt ? "LT" : match.nba ? "NBA" : match.sport) + "|" + famille;
 function rangerSelon(l, ordre) {                     // marches dans l'ordre choisi ; un marche jamais vu reste derriere celui qu'il suit d'habitude
   if (!ordre) return l;
   const rang = new Map(ordre.map((k, i) => [k, i])), suite = new Map([[null, []]]);
@@ -1117,7 +1128,10 @@ $("#compet").addEventListener("click", () => ouvrirCompet($("#l-compet").hidden)
 $("#l-compet").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; compet = b.dataset.c; ouvrirCompet(false); peindreListe(); });
 function ouvrirCompet(o) { $("#l-compet").hidden = !o; $("#compet").setAttribute("aria-expanded", o); }
 $("#sports").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; sport = b.dataset.s; compet = ""; ouvrirCompet(false); memo.noter("sport", sport); peindre(); });
-$("#programme").addEventListener("click", e => { if (e.target.closest(".m")) retourY = scrollY; });
+$("#programme").addEventListener("click", e => {
+  if (e.target.closest(".m")) retourY = scrollY;
+  if (e.target.closest("[data-lt]")) { sport = "LT"; compet = ""; memo.noter("sport", sport); peindre(); const l = $("#liste"); defilant(l).scrollTop = 0; }
+});
 $("#page").addEventListener("click", e => {
   const vers = e.target.closest(".repere");
   if (vers) { cible = vers.dataset.g; peindreMatch(); return; }
