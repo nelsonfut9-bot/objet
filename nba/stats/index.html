@@ -173,11 +173,14 @@ tr.lien { cursor:pointer; } tr.lien:hover { background:var(--bande); }
 .match a, .equipes a { display:flex; gap:9px; align-items:center; padding:11px 4px; text-decoration:none; min-width:0; line-height:1.2; }
 .match a:hover, .equipes a:hover { background:var(--bande); }
 .match .ic, .equipes .ic { --t:26px; }
+.rangs td:first-child, .rangs th:first-child { text-align:right; width:1%; color:var(--gris); padding-right:4px; } .rangs th:nth-child(2), .rangs td:nth-child(2) { text-align:left; white-space:normal; }
+.rangs .moi td { background:var(--bande); color:var(--encre); font-weight:700; } .rangs .moi td:first-child { box-shadow:inset 4px 0 0 var(--encre); } .rangs .fin td { border-bottom-color:var(--filet); }
 .equipes { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); column-gap:18px; }
 .equipes a { border-bottom:1px solid var(--trait); }
 @media (max-width:640px) {
   main { padding:12px 12px 50px; } .stats, .bord, .sports { margin-left:-12px; margin-right:-12px; padding-left:12px; padding-right:12px; }
   .etat { display:none; } .qui .ic { --t:44px; } .match { grid-template-columns:46px minmax(0,1fr) minmax(0,1fr); font-size:14px; } .match .ic { --t:22px; }
+  .rangs th, .rangs td { padding-left:5px; padding-right:5px; } .rangs table { font-size:14px; }
   .sansr th, .sansr td { padding-left:3px; padding-right:3px; } .sansr table { font-size:13.5px; } .sansr th { font-size:11px; } .sansr td:first-child { padding-left:0; }
   .faces th, .faces td { padding-left:3px; padding-right:3px; } .faces table { font-size:13.5px; } .faces td:first-child, .faces th:first-child { padding-left:0; } .faces td:nth-child(2), .faces td:nth-child(4) { white-space:normal; }
   .po { display:block; } .equipes { grid-template-columns:1fr 1fr; } .equipes a { font-size:14px; } .reglage select { max-width:170px; }
@@ -300,16 +303,23 @@ class Jeu extends Array { v(c) { return this[this.i[c]] || 0; } }      // un mat
 function preparer(d, x) {
   const cols = d.cols || ["MIN", "PTS", "REB", "AST", "FG3M", "STL", "BLK", "TOV", "FGA", "FG3A", "FTA", "PF"], i = Object.fromEntries(cols.map((c, k) => [c, k + 2]));
   for (const j of d.j) j[3] = j[3].map(g => { const y = new Jeu(); y.push(...g); y.i = i; y.m = d.m[g[0]]; return y; });
-  d.x = x; d.par = {};
+  d.x = x; d.par = {}; d.noms = d.nus = null;
   d.m.forEach((m, k) => { m.k = k; (d.par[m[1]] ||= []).push(m); (d.par[m[2]] ||= []).push(m); });
   return d;
 }
 const charger = x => demandes[x] ||= prendre(cfg(x).fichier || SOIR.f[x]).then(d => DS[x] = preparer(d, x)).catch(e => { delete demandes[x]; throw e; });
+const nu = e => plat(e).split(" ").filter(m => m.length > 2 && !/^(?:basket|basketball|club|football|futebol|afc)$/.test(m)).join(" ");
+function parLeNom(e) {                               // « BC Dubai » et « Dubai Basketball » : les memes mots, sans « BC » ni « Basketball » ; deux equipes possibles : aucune
+  if (!D.nus) { D.nus = new Map(); for (const [n, k] of [...Object.entries(D.al || {}), ...Object.keys(D.eq).map(k => [D.eq[k][0], k])]) { const x = nu(n); D.nus.set(x, D.nus.has(x) && D.nus.get(x) !== k ? null : k); } }
+  if (nu(e) && D.nus.get(nu(e))) return D.nus.get(nu(e));
+  const w = nu(e).split(" "), l = X === "Football" || nu(e).length < 5 ? [] : [...new Set([...D.nus].filter(([n, k]) => k && w.every(m => n.split(" ").includes(m))).map(x => x[1]))];      // « Chalon » ; au foot, trop de clubs portent le meme nom
+  return l.length === 1 ? l[0] : null;
+}
 const surnom = e => plat(e).replace("trailblazers", "blazers").split(" ").pop();
 function sigle(e) {
   if (!e) return null;
   if (D.eq[e]) return e;
-  if (D.al) { const p = plat(e); const l = Object.keys(D.eq).filter(k => (" " + p + " ").includes(" " + plat(D.eq[k][0]) + " ")); return D.al[e] || Object.keys(D.eq).find(k => plat(D.eq[k][0]) === p) || (l.length === 1 ? l[0] : null); }
+  if (D.al) { const p = plat(e); const l = Object.keys(D.eq).filter(k => (" " + p + " ").includes(" " + plat(D.eq[k][0]) + " ")); return D.al[e] || Object.keys(D.eq).find(k => plat(D.eq[k][0]) === p) || (l.length === 1 ? l[0] : null) || parLeNom(e); }
   return Object.keys(D.eq).find(k => surnom(D.eq[k][0]) === surnom(e)) || null;
 }
 const blason = (e, g) => D.eq[e] && D.eq[e][1] ? ic((D.eq[e][1].startsWith("https:") ? "" : cfg(X).prefixe || "") + D.eq[e][1], "", g) : "";
@@ -318,7 +328,8 @@ const court = e => X === "Foot US" ? nomEq(e).split(" ").pop() : X !== "NBA" ? n
 function trouver(nom, equipes) {                     // « C. Bassey », « Charles Bassey », « N Claxton » : d'abord dans les deux equipes du match
   const p = plat(nom), m = p.split(" "), fin = m[m.length - 1], v = p.split(" ").reverse().join(" ");
   const cherche = l => l.find(j => plat(j[1]) === p || plat(j[1]) === v) || (l = l.filter(j => { const x = plat(j[1]).split(" "); return x[0][0] === m[0][0] && (x[x.length - 1] === fin || x.slice(1).join(" ") === m.slice(1).join(" ")); }), l.length === 1 ? l[0] : null);
-  return cherche(D.j.filter(j => equipes.includes(j[2]))) || (X === "NBA" || !equipes.length ? cherche(D.j) : null);
+  const ici = D.j.filter(j => equipes.includes(j[2])), long = ici.filter(j => { const x = plat(j[1]).split(" "), [a, b] = x.length < m.length ? [x, m] : [m, x]; return a[0] === b[0] && a.every(w => b.includes(w)); });      // « Alvaro Cardenas Torre » et « Alvaro Cardenas »
+  return cherche(ici) || (long.length === 1 ? long[0] : null) || (X === "NBA" || !equipes.length ? cherche(D.j) : null);
 }
 const adv = g => g.m[g[1] ? 2 : 1];
 const encaisse = new Map();
@@ -437,7 +448,7 @@ let P = null, Q = null;                              // P : fiche d'un joueur ; 
 const q = o => "#" + Object.entries({x: X === "NBA" ? "" : X, ...o}).filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
 const lienJ = j => q({j: j[1], e: j[2]}), lienE = e => q({e}), page = h => { $("#page").innerHTML = h; };
 const aEquipe = e => `<a href="${lienE(e)}">${esc(nomEq(e))}</a>`;
-const bandeau = (texte, c, b) => `<p class="alerte"><mark>${esc(texte)}</mark>${c ? ` à ${n1(c, 2)}` : ""}${b ? " chez " + b : ""}</p>${c ? `<p class="note">À cette cote, il faut gagner plus de <b>${n1(100 / c, 0)} %</b> du temps pour être gagnant : c'est le trait sur chaque jauge.</p>` : ""}`;
+const bandeau = (texte, c, b, trait = true) => `<p class="alerte"><mark>${esc(texte)}</mark>${c ? ` à ${n1(c, 2)}` : ""}${b ? " chez " + b : ""}</p>${c ? `<p class="note">À cette cote, il faut gagner plus de <b>${n1(100 / c, 0)} %</b> du temps pour être gagnant${trait ? " : c'est le trait sur chaque jauge" : ""}.</p>` : ""}`;
 
 /* ------------------------------------------------------------------ fiche d'un joueur */
 function ouvrir(h) {
@@ -577,6 +588,7 @@ function peindreMatch(ou = "#page") {
   const h = `${ou === "#page" ? `<div class="qui" style="grid-template-columns:1fr"><h1>${esc(Q.nd || nomEq(Q.d))} – ${esc(Q.ne || nomEq(Q.e))}</h1><p>${pro && [pro[4], pro[5]].includes(Q.e) ? quand(pro[2])[0].toUpperCase() + quand(pro[2]).slice(1) : ""}</p></div>` : ""}
     ${Q.n ? bandeau(Q.n, Q.c, Q.b) : ""}${Q.f && !camps.some(([e]) => e) ? "" : Q.n && !camps.some(([e, c]) => e && (D.par[e] || []).some(m => rejouer(m, e, c))) ? `<p class="note">Ce pari-là ne se vérifie pas avec les scores seuls : voici les derniers résultats.</p>` : ""}
     ${Q.d && Q.e ? `<h2>Leurs confrontations</h2><div id="face" data-b="${esc(Q.e)}"></div>` : ""}
+    ${ou === "#page" ? placesCourtes([Q.d, Q.e].filter(Boolean)) : ""}
     <div class="camps">${camps.filter(([e, , n]) => e || n).map(bloc).join("")}</div>
     ${cfg(X).feuille ? moyennesMatch([Q.d, Q.e]) : ""}
     ${js.length ? `<h2>Leurs joueurs</h2><p class="note">${js.map(([j, x]) => `<a href="${lienJ(j)}">${esc(j[1])}</a> (${n1(x)})`).join(", ")}. Entre parenthèses : moyenne de ${cfg(X).stats[cfg(X).defaut][0]} par match.</p>` : ""}`;
@@ -655,6 +667,87 @@ function autresSans(e, l, s, a, complets) {                    // ce que les aut
     <p class="note">À côté de chaque moyenne : la différence avec ${!complets ? "ses autres matchs" : `les matchs où ${l.length > 1 ? "ils jouaient tous" : `${esc(l[0][1])} jouait`}`}. Classés par ${C.stats[C.defaut][0]} en plus.</p>${js.length > n ? `<button class="plus" data-tous-sans>Voir les ${js.length} joueurs</button>` : ""}`;
 }
 
+/* ------------------------------------------------------------------ classements (classements.json) : la fiche d'un pari de saison, et la place des equipes partout ailleurs */
+let CL = null, tCL = 0;
+const chargerCL = () => { if (Date.now() - tCL > 1800000) { tCL = Date.now(); demandes.cl = prendre("classements.json").then(d => CL = d).catch(() => { CL ||= {}; tCL = 0; }); } return demandes.cl; };
+const ligues = () => Object.entries((CL || {})[X] || {});
+const nomLigue = n => n.replace(/ \((?:Europe|Monde|Amérique du Nord)\)$/, "").replace(/®/g, "");
+function cleRang(r) {                                // l'equipe d'une ligne de classement, dans notre fichier : par son numero, sinon par son nom exact
+  if (!D.noms) { D.noms = new Map(Object.entries(D.al || {}).map(([n, k]) => [plat(n), k])); for (const k in D.eq) D.noms.set(plat(D.eq[k][0]), k); }
+  return D.eq[r[0]] && X !== "NBA" ? r[0] : X !== "NBA" && X !== "Foot US" && r[0] && D.eq["e" + r[0]] ? "e" + r[0] : D.noms.get(plat(r[1])) || (X === "NBA" ? sigle(r[1]) : null);
+}
+const ordinal = n => n === 1 ? "1er" : n + "e";
+function placesDe(e) {                               // tous les classements ou figure cette equipe, le plus long d'abord : [championnat, ses donnees, groupe, ligne]
+  const r = [];
+  if (e) for (const [n, L] of ligues()) for (const g of L.g) for (const x of g[1]) if (cleRang(x) === e) r.push([n, L, g, x]);
+  return r.sort((a, b) => b[3][2] - a[3][2]);
+}
+function ligneDuNom(L, nom) {                        // une equipe que nos fichiers n'ont pas : par les mots de son nom
+  const d = m => m.slice(0, 6), w = plat(nom).split(" ").filter(m => m.length > 2).map(d), l = L.g.flatMap(g => g[1].map(x => [g, x, plat(x[1]) === plat(nom) ? 9 : plat(x[1]).split(" ").filter(m => w.includes(d(m))).length])).filter(x => x[2]).sort((a, b) => b[2] - a[2]);
+  return l.length && (l.length < 2 || l[0][2] > l[1][2]) ? l[0] : null;
+}
+function chercherLigue(nom, e) {                     // le championnat de l'alerte ; a defaut celui de l'equipe
+  const L = ligues(), exact = L.find(([n]) => n === nom) || L.filter(([, v]) => nom && v.c === nom).sort((a, b) => b[1].g.reduce((s, g) => s + g[1].length, 0) - a[1].g.reduce((s, g) => s + g[1].length, 0))[0];
+  return exact || (!nom && placesDe(e)[0]) || null;
+}
+const FR = [[/Champions League qualifying|Qualifies for (?:the )?Champions League (?:qualifying|playoff).*/i, "tour préliminaire de Ligue des Champions"], [/.*Champions League.*/i, "Ligue des Champions"], [/.*Europa League.*/i, "Ligue Europa"], [/.*Conference League.*/i, "Ligue Conférence"],
+  [/.*relegation play.*/i, "barrage de relégation"], [/.*relegat.*/i, "relégation"], [/.*promotion play.*/i, "barrages de montée"], [/.*promot.*/i, "montée"], [/.*round of 16.*/i, "huitièmes de finale"], [/.*knockout.*|.*playoff.*/i, "barrages"], [/.*eliminat.*/i, "éliminé"], [/.*championship round.*/i, "poule du titre"]];
+const remarque = t => { const x = FR.find(([m]) => m.test(t)); return x ? x[1] : t; };
+const auxPoints = g => g[1].some(x => x[8] !== null && x[8] !== undefined) && X !== "NBA";
+function tableRangs(g, moi, large) {                 // un groupe ou une conference ; moi : les lignes a faire ressortir
+  const P = auxPoints(g), moy = X === "NBA" || X === "Basket", nul = g[1].some(x => x[4]), diff = g[1].some(x => x[6] !== null), l = large ? g[1] : g[1].filter(x => moi.includes(x));
+  return `<div class="bord rangs"><table><thead><tr><th></th><th>${esc(g[0] && !/^20\d\d/.test(g[0]) ? CONF[g[0]] || g[0] : "")}</th><th title="Matchs joués">J</th><th title="Victoires">G</th>${nul ? `<th title="${X === "Hockey" ? "Défaites en prolongation" : "Nuls"}">${X === "Hockey" ? "DP" : "N"}</th>` : ""}<th title="Défaites">P</th>${diff ? `<th title="${moy ? "Différence par match" : "Différence"}">Diff.</th>` : ""}<th>${P ? "Pts" : "%"}</th></tr></thead><tbody>${l.map((x, k) => { const e = cleRang(x), d = diff ? (x[6] - x[7]) / (moy ? x[2] || 1 : 1) : 0, s = l[k + 1];
+    return `<tr class="${moi.includes(x) && large ? "moi" : ""} ${large && s && x[10] !== s[10] ? "fin" : ""}"><td>${x[9] || k + 1}</td><td>${e ? aEquipe(e) : esc(x[1])}</td><td>${n1(x[2])}</td><td>${n1(x[3] || 0)}</td>${nul ? `<td>${n1(x[4] || 0)}</td>` : ""}<td>${n1(x[5] || 0)}</td>${diff ? `<td>${d > 0 ? "+" : ""}${n1(d, moy ? 1 : 0)}</td>` : ""}<td><b>${P ? n1(x[8] || 0) : x[2] ? n1(100 * (x[3] || 0) / x[2], 0) : "–"}</b></td></tr>`; }).join("")}</tbody></table></div>`;
+}
+const CONF = {"Eastern Conference": "Conférence Est", "Western Conference": "Conférence Ouest", "American Football Conference": "AFC", "National Football Conference": "NFC", "League Phase": "Phase de ligue"};
+function zones(g) {                                  // « 1er à 2e : montée ; 22e à 24e : relégation »
+  const z = [];
+  g[1].forEach((x, k) => { const t = x[10] ? remarque(x[10]) : ""; if (z.length && z[z.length - 1][0] === t) z[z.length - 1][2] = k + 1; else z.push([t, k + 1, k + 1]); });
+  const l = z.filter(x => x[0]);
+  return l.length ? `<p class="note">${l.map(([t, a, b]) => (a === b ? ordinal(a) : `${ordinal(a)} à ${ordinal(b)}`) + " : " + esc(t)).join(" ; ")}.</p>` : "";
+}
+function phraseRang(g, x, pp, ligne) {               // ou il en est par rapport a ce que demande le pari
+  const l = g[1], k = l.indexOf(x), P = auxPoints(g), v = y => P ? y[8] || 0 : y[3] || 0, u = n => s_(n, P ? "point" : "victoire"), dit = [], place = `<b>${ordinal(x[9] || k + 1)} sur ${l.length}</b>, ${u(v(x))} en ${s_(x[2], "match")}`;
+  const top = pp === "vainqueur" || pp === "saison reguliere" ? 1 : /^(?:phase )?top (\d+)/.test(pp) ? +pp.match(/top (\d+)/)[1] : 0, pl = (n, a, b) => n > 0 ? `${u(n)} ${a}` : n < 0 ? `${u(-n)} ${b}` : null;
+  if (top && l[top]) { const autre = k < top ? l[top] : l[top - 1], d = v(x) - v(autre); dit.push(k < top ? d ? `${u(d)} d'avance sur le ${ordinal(top + 1)}` : `à égalité avec le ${ordinal(top + 1)}` : d ? `à ${u(-d)} du ${ordinal(top)}` : `à égalité avec le ${ordinal(top)}`); }
+  if (/^relegation|^maintien/.test(pp)) { const r = l.findIndex(y => /^relegation$|^relegated/i.test(y[10] || "")); if (r > 0) { const d = k < r ? v(x) - v(l[r]) : v(l[r - 1]) - v(x); dit.push(k < r ? `${u(d)} d'avance sur le premier relégable` : `à ${u(d)} du premier non relégable`); } }
+  const total = {NBA: 82, Hockey: 84, "Foot US": 17}[X] || (X === "Football" ? 2 * (l.length - 1) : 0);
+  if (ligne && total && x[2]) dit.push(`à ce rythme, <b>${n1((pp === "points" ? x[8] || 0 : x[3] || 0) / x[2] * total, 0)} ${pp === "points" ? "points" : "victoires"}</b> sur ${total} matchs`);
+  return `<p>${place}${dit.length ? " : " + dit.join(", ") : ""}.</p>`;
+}
+function placesCourtes(l) {                          // fiche d'un match ou d'une equipe : seulement leurs lignes, et le lien vers tout le classement
+  const P = l.map(placesDe), commun = P.length > 1 && P[0].find(a => P[1] && P[1].some(b => b[0] === a[0])), prendre_ = commun ? [[commun, P[1].find(b => b[0] === commun[0])]] : P.filter(p => p.length).map(p => [p[0]]);
+  if (!prendre_.length) return "";
+  return `<h2>${prendre_.length > 1 || prendre_[0].length > 1 ? "Au classement" : "Sa place au classement"}</h2>` + prendre_.map(p => { const G = [...new Set(p.map(y => y[2]))]; return G.map(g => tableRangs(g, p.filter(y => y[2] === g).map(y => y[3]), false)).join("") + `<p class="note"><a href="${q({v: "saison", ch: p[0][0], e: p.length === 1 ? cleRang(p[0][3]) : null})}">Tout le classement, ${esc(nomLigue(p[0][0]))}</a></p>`; }).join("");
+}
+function meneurs(l, nom, quoi) {                     // les meilleurs buteurs ou passeurs, et celui du pari meme s'il est loin
+  const w = plat(nom), f = w.split(" ").pop(), i = nom ? l.findIndex(x => plat(x[0]) === w) >= 0 ? l.findIndex(x => plat(x[0]) === w) : l.findIndex(x => plat(x[0]).split(" ").pop() === f && plat(x[0])[0] === w[0]) : -1, n = nom ? 10 : 15, m = l.some(x => x[3]);
+  const ligne = (x, k) => { const e = sigle(x[1]), rang = l.findIndex(y => y[2] === x[2]) + 1; return `<tr class="${k === i ? "moi" : ""}"><td>${rang}</td><td>${esc(x[0])} <span class="petit">${e ? aEquipe(e) : esc(x[1])}</span></td><td><b>${x[2]}</b></td>${m ? `<td>${x[3] || ""}</td>` : ""}</tr>`; };
+  return `<h2>Meilleurs ${quoi}s</h2>${nom && i >= 0 ? `<p>${esc(l[i][0])} : <b>${s_(l[i][2], QUOI[quoi])}</b>${l[i][3] ? ` en ${s_(l[i][3], "match")}` : ""}, ${i && l[0][2] > l[i][2] ? `à ${l[0][2] - l[i][2]} du premier` : l[1] && l[i === 0 ? 1 : 0][2] === l[i][2] ? "premier à égalité" : `${s_(l[0][2] - (l[1] || [0, 0, 0])[2], QUOI[quoi])} d'avance`}.</p>` : nom ? `<p class="note">${esc(nom)} n'est pas dans les ${l.length} premiers.</p>` : ""}
+    <div class="bord rangs"><table><thead><tr><th></th><th></th><th>${quoi === "passeur" ? "Passes" : quoi === "buteur" ? "Buts" : "Essais"}</th>${m ? "<th>Matchs</th>" : ""}</tr></thead><tbody>${l.slice(0, n).map(ligne).join("")}${i >= n ? ligne(l[i], i) : ""}</tbody></table></div>`;
+}
+const QUOI = {buteur: "but", passeur: "passe", marqueur: "essai"};
+function peindreSaison(h) {                          // #v=saison&ch=championnat&e=equipe ou joueur&pp=pari&n=son nom&c=cote&b=site
+  const ch = h.get("ch") || "", qui = (h.get("e") || "").replace(/^\(\d+\) /, ""), pp = h.get("pp") || "", c = parseFloat(h.get("c")), ligne = parseFloat(h.get("l")), sorte = pp.split(" ")[0], joueur = ["buteur", "passeur", "essais"].includes(sorte);
+  const j = joueur ? trouver(qui, []) : null, Lj = chercherLigue(ch, null), l = Lj ? Lj[1][sorte === "passeur" ? "p" : "b"] || [] : [], w = plat(qui), lui = joueur && l.find(x => plat(x[0]) === w);
+  let e = joueur ? j ? j[2] : lui ? sigle(lui[1]) : null : sigle(qui);
+  const choix = chercherLigue(ch, e), L = choix && choix[1];
+  let g = null, x = null;
+  if (L) { for (const G of L.g) for (const y of G[1]) if (e && cleRang(y) === e) [g, x] = [G, y]; if (!x && qui) { const z = ligneDuNom(L, joueur ? lui ? lui[1] : "" : qui); if (z) { [g, x] = z; e ||= cleRang(x); } } }
+  const titre = joueur ? qui : e ? nomEq(e) : x ? x[1] : qui || nomLigue(choix ? choix[0] : ch), n = h.get("n") || "", nl = nomLigue(choix ? choix[0] : ch), pro = e && prochain(e), o = pro && (pro[4] === e ? pro[1] : pro[0]);
+  const m = e ? [...(D.par[e] || [])].reverse().slice(0, 10) : [], G = L ? g ? [g, ...L.g.filter(y => y !== g && L.g.length < 3)] : L.g : [];
+  const sens = {non: "Non", plus: "plus de " + n1(ligne), moins: "moins de " + n1(ligne)}[h.get("i")];
+  page(`<div class="qui" ${e && !joueur ? "" : 'style="grid-template-columns:1fr"'}>${e && !joueur ? blason(e, true) : ""}<h1>${esc(titre)}</h1><p>${esc(titre === nl ? "" : nl)}${pro && !joueur ? `. ${pro[4] === e ? "Reçoit" : "Va chez"} ${esc(o)}, ${quand(pro[2])}` : ""}</p></div>
+  ${n ? bandeau(n + (sens ? ", " + sens.toLowerCase() : ""), c > 1 ? c : null, SITE[h.get("b")] || "", false) : ""}
+  ${joueur && l.length ? meneurs(l, qui, sorte === "essais" ? "marqueur" : sorte) : joueur ? `<p class="note">Pas de liste des meilleurs ${sorte === "passeur" ? "passeurs" : sorte === "essais" ? "marqueurs" : "buteurs"} pour cette compétition dans nos sources.</p>` : ""}
+  ${j ? `<p class="note"><a href="${lienJ(j)}">Voir la fiche de ${esc(j[1])}</a>, match par match.</p>` : ""}
+  ${L ? `<h2>Classement${joueur && x ? " de son équipe" : ""}</h2>${x ? phraseRang(g, x, joueur ? "" : pp, isNaN(ligne) ? 0 : ligne) : ""}${G.map(y => tableRangs(y, x ? [x] : [], true)).join("")}${zones(G[0])}${L.calc ? `<p class="note">Calculé avec les scores que j'ai relevés depuis le début de la saison : l'ordre officiel peut un peu changer (points retirés, égalités).</p>` : ""}`
+      : `<p class="note">Pas encore de classement pour cette compétition dans nos sources.${m.length ? " Voici les derniers résultats de l'équipe." : ""}</p>`}
+  ${!joueur && L && !n && (L.b || []).length ? meneurs(L.b, "", "buteur") + ((L.p || []).length ? meneurs(L.p, "", "passeur") : "") : ""}
+  ${m.length ? `<h2>${joueur ? "Derniers résultats de " + esc(nomEq(e)) : "Derniers résultats"}</h2><div class="bord"><table><tbody>${m.map(m => ligneResultat(m, e)).join("")}</tbody></table></div><p class="note"><a href="${lienE(e)}">Toute la fiche de l'équipe</a></p>` : ""}`);
+}
+const ligneResultat = (m, e) => { const s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]]; return `<tr><td>${jourMois(m[0])}, ${m[1] === e ? "contre" : "chez"} ${m[1] === e ? aEquipe(m[2]) : aEquipe(m[1])}</td><td><span class="pastille ${s[0] > s[1] ? "g" : s[0] < s[1] ? "p" : "n"}">${s[0]}-${s[1]}</span></td></tr>`; };
+
 /* ------------------------------------------------------------------ une equipe, l'accueil */
 let E = {e: null, contre: null};                     // l'adversaire choisi dans « Confrontations »
 function peindreEquipe(e) {
@@ -669,6 +762,7 @@ function peindreEquipe(e) {
   E = {e, contre: face};
   page(`<div class="qui">${blason(e, true)}<h1>${esc(nomEq(e))}</h1><p>${o ? `${pro[4] === e ? "Reçoit" : "Va chez"} ${aEquipe(o)}, ${quand(pro[2])}. <a href="${q({d: pro[4], e: pro[5], v: "match"})}">Voir les deux équipes</a>` : pro ? `${esc(pro[0])} – ${esc(pro[1])}, ${quand(pro[2])}` : "Pas de match annoncé"}</p></div>
   ${blocAbsents(e)}${bilanSans(e)}
+  ${placesCourtes([e])}
   ${face ? `<div class="duree"><h2>Confrontations</h2><div class="reglage" style="margin:0"><label>contre <select id="contre">${contre.map(k => `<option value="${esc(k)}" ${k === face ? "selected" : ""}>${esc(nomEq(k))}${k === o ? " (prochain match)" : ""}</option>`).join("")}</select></label></div></div><div id="face" data-b="${esc(face)}"></div>` : ""}
   ${C.feuille ? moyennesEquipe(e) : ""}
   ${m.length ? `<h2>Derniers résultats</h2><div class="bord"><table><tbody>${m.map(m => { const s = m[1] === e ? [m[3], m[4]] : [m[4], m[3]]; return `<tr><td>${jourMois(m[0])}, ${m[1] === e ? "contre" : "chez"} ${m[1] === e ? aEquipe(m[2]) : aEquipe(m[1])}</td><td><span class="pastille ${s[0] > s[1] ? "g" : s[0] < s[1] ? "p" : "n"}">${s[0]}-${s[1]}</span></td></tr>`; }).join("")}</tbody></table></div>` : `<p class="note">Aucun résultat encore : je note ses scores au fur et à mesure.</p>`}
@@ -695,12 +789,15 @@ async function aller() {
   if (X !== x || !D) { X = x; D = DS[x] || null; encaisse.clear(); peindreSports(); }
   if (!D) {
     page('<p class="pas">Chargement des stats…</p>');
-    try { D = await charger(x); } catch (e) { if (X === x) page(`<p class="pas">Pas encore de stats en ligne pour ce sport. Réessaie dans quelques minutes.</p>`); return; }
+    try { [D] = await Promise.all([charger(x), chargerCL()]); } catch (e) { if (X === x) page(`<p class="pas">Pas encore de stats en ligne pour ce sport. Réessaie dans quelques minutes.</p>`); return; }
     if (X !== x) return;
   }
+  await chargerCL();
+  if (X !== x) return;
   const f = D.m.length ? D.m[D.m.length - 1][0] : null;
   $("#etat").textContent = f ? "Matchs joués jusqu'au " + jourMois(f) : "";
-  if (h.get("j")) ouvrir(h);
+  if (h.get("v") === "saison") peindreSaison(h);
+  else if (h.get("j")) ouvrir(h);
   else if (h.get("v") === "match" || h.get("f")) {
     const c = parseFloat(h.get("c")), l = parseFloat(h.get("l"));
     Q = {d: sigle(h.get("d")), e: sigle(h.get("e")), nd: D.eq[h.get("d")] ? nomEq(h.get("d")) : h.get("d"), ne: D.eq[h.get("e")] ? nomEq(h.get("e")) : h.get("e"), f: h.get("f"), per: h.get("p"), ot: h.get("o"), u: h.get("u"), l: isNaN(l) ? null : l, i: h.get("i"), n: h.get("n"), c: c > 1 ? c : null, b: SITE[h.get("b")] || ""};
