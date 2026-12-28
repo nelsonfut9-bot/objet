@@ -57,7 +57,7 @@ a { color:inherit; }
 @media (max-width:640px) {
   .tete > div { padding:0 12px; gap:9px; height:46px; }
   .tete .outils > * { padding:8px 6px; }
-  .pages { font-size:16.5px; gap:12px; }
+  .pages { font-size:15.5px; gap:13px; min-width:0; overflow-x:auto; scrollbar-width:none; } .pages::-webkit-scrollbar { display:none; }
   .court { display:none; }
 }
 /*</commun>*/
@@ -302,7 +302,7 @@ dialog button { margin-top:14px; background:var(--encre); color:var(--papier); p
 <div id="app" hidden>
   <header class="tete">
     <div>
-      <nav class="pages" aria-label="Pages"><a href="../erreurs/">Erreurs</a><a href="#/" class="on" aria-current="page">Comparateur</a><a href="../">NBA</a><a href="../stats/">Stats</a></nav>
+      <nav class="pages" aria-label="Pages"><a href="../erreurs/">En cours</a><a href="../erreurs/#/historique">Historique</a><a href="#/" class="on" aria-current="page">Comparateur</a><a href="../">NBA</a><a href="../stats/">Stats</a></nav>
       <span class="etat" id="etat"></span>
       <span class="outils">
         <button id="b-origine" title="Revenir aux largeurs, aux hauteurs et à l'ordre d'origine" hidden>Remettre en place</button>
