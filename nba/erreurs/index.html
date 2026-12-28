@@ -56,7 +56,7 @@ a { color:inherit; }
 @media (max-width:640px) {
   .tete > div { padding:0 12px; gap:9px; height:46px; }
   .tete .outils > * { padding:8px 6px; }
-  .pages { font-size:16.5px; gap:12px; }
+  .pages { font-size:15.5px; gap:13px; min-width:0; overflow-x:auto; scrollbar-width:none; } .pages::-webkit-scrollbar { display:none; }
   .court { display:none; }
 }
 
@@ -184,15 +184,47 @@ a { color:inherit; }
 .axe { position:relative; display:flex; justify-content:space-between; margin:5px 0 0 42px; font-size:12px; color:var(--gris); font-feature-settings:"tnum"; }
 .axe span.mil { position:absolute; transform:translateX(-50%); }
 
-/* ---- bilan */
-.bilan { padding:0 14px 40px; max-width:1080px; }
-.bilan h2 { font-size:16.5px; margin:30px 0 3px; font-weight:700; }
-.bilan .petit { margin:0 0 10px; max-width:74ch; }
-.duo { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:0 44px; }
-.barres { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:7px 12px; align-items:center; font-size:14px; margin-top:10px; }
-.barres div { display:flex; align-items:center; gap:8px; }
-.barres i { display:block; height:16px; background:var(--vert); border-radius:0 4px 4px 0; min-width:1px; }
-.barres b { font-weight:620; font-feature-settings:"tnum"; }
+/* ---- historique */
+#z-histo { padding:0 14px 40px; max-width:1120px; }
+#z-histo .filtres { padding:0 0 8px; gap:8px; } #z-histo select { max-width:166px; } #z-histo select.mis { border-color:var(--encre); font-weight:620; }
+#h-sel { display:contents; }
+.boutons, .rang { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.boutons { padding-bottom:12px; }
+.boutons button, .rang button { display:flex; align-items:center; gap:6px; padding:5px 10px 5px 7px; border:1px solid var(--trait); border-radius:4px; font-size:13.5px; color:var(--gris); }
+.boutons button:hover, .rang button:hover { background:var(--bande); }
+.boutons [aria-pressed=true], .rang [aria-pressed=true] { border-color:var(--encre); color:var(--encre); font-weight:650; box-shadow:inset 0 0 0 1px var(--encre); }
+#h-raz { border-color:transparent; text-decoration:underline; text-underline-offset:3px; }
+.rang { margin:16px 0 4px; } .rang button { padding:3px 10px; }
+.chiffres { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-block:1px solid var(--trait); padding:12px 0; gap:10px 18px; }
+.chiffres span { display:block; font-size:13px; color:var(--gris); } .chiffres b { display:block; font-size:clamp(22px,2.4vw,30px); line-height:1.15; font-weight:720; font-feature-settings:"tnum"; letter-spacing:-.01em; }
+.chiffres small { display:block; font-size:12.5px; color:var(--gris); min-height:1.35em; }
+#z-histo .g, #canaux .d .g { color:var(--vert); } #z-histo .p, #canaux .d .p { color:var(--rouge); } #z-histo .att { color:var(--gris); }
+#canaux .d > b { display:block; font-size:14px; font-weight:680; color:var(--encre); }
+.note { margin:10px 0 0; max-width:74ch; line-height:1.45; }
+#z-histo h2 { font-size:16.5px; margin:30px 0 3px; font-weight:700; } #z-histo h2 + .petit { margin:0 0 8px; }
+.jt, .jr > button { display:grid; grid-template-columns:minmax(210px,1.4fr) minmax(70px,1fr) repeat(4,74px) 84px; gap:0 12px; align-items:center; width:100%; }
+.jt { font-size:12.5px; color:var(--gris); text-align:right; padding:8px 10px 6px 26px; border-bottom:2px solid var(--filet); }
+.jr { border-bottom:1px solid var(--trait); }
+.jr > button { padding:11px 10px 11px 26px; position:relative; }
+.jr > button::before { content:""; position:absolute; left:8px; top:calc(50% - 5px); width:7px; height:7px; border:solid var(--gris); border-width:0 2px 2px 0; transform:rotate(-45deg); }
+.jr.on > button::before { transform:rotate(45deg); }
+.jr > button:hover, .jr.on > button { background:var(--bande); }
+.jr .nm { font-weight:640; font-size:15px; }
+.jr .n { text-align:right; font-size:15px; font-feature-settings:"tnum"; } .jr .n.u { font-weight:700; }
+.part { display:flex; gap:2px; height:9px; } .part i { border-radius:2px; background:var(--trait); min-width:2px; } .part i.g { background:var(--vert); } .part i.p { background:var(--rouge); }
+.als { padding:0 0 12px; }
+.al { display:grid; grid-template-columns:46px minmax(0,1fr) 108px 82px 124px; gap:0 12px; align-items:center; padding:8px 10px; border-top:1px solid var(--trait); }
+.al .h { align-self:start; font-size:13.5px; font-variation-settings:var(--serre); font-feature-settings:"tnum"; padding-top:2px; } .al .h .ic, .al .h .em { display:block; --t:19px; margin-top:4px; }
+.al .q { display:block; line-height:1.3; overflow-wrap:anywhere; } .al .q b { font-weight:680; }
+.al small { display:block; font-size:12.5px; color:var(--gris); margin-top:2px; line-height:1.35; }
+.al .k { display:grid; grid-template-columns:auto 1fr; gap:0 8px; align-items:center; } .al .k .ic { --t:22px; grid-row:1 / 3; } .al .k b, .al .t b { font-weight:680; font-feature-settings:"tnum"; } .al .k small, .al .t small { margin:0; }
+.al .t, .al .r { text-align:right; } .al .t b { font-weight:500; } .al .r b { font-weight:700; }
+.mt { display:flex; justify-content:space-between; gap:12px; padding:14px 10px 6px; font-weight:680; border-top:1px solid var(--trait); } .mt .petit { font-weight:400; white-space:nowrap; }
+.suite { display:block; padding:12px 10px; font-weight:620; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+.rent td button, .rent td a { font-weight:560; text-decoration:underline; text-decoration-color:var(--trait); text-underline-offset:4px; } .rent td button:hover, .rent td a:hover { text-decoration-color:currentColor; } .rent [aria-pressed=true] { font-weight:720; }
+.rent .peu td, #z-histo .rent .peu td.g, #z-histo .rent .peu td.p { color:var(--gris); font-weight:450; }
+.rent th:first-child, .rent td:first-child { width:38%; }
+.courbe.large-c { max-width:none; }
 .large { overflow-x:auto; margin:0 -14px; padding:0 14px; } .libre td { white-space:normal; padding-left:9px; } .libre th { padding-left:9px; } .libre td:first-child { min-width:104px; padding-left:0; } .libre td .petit { white-space:nowrap; }
 table { border-collapse:collapse; width:100%; font-size:14px; }
 .lecture { margin:34px 0 10px; padding:0 14px; } .lecture summary { cursor:pointer; font-weight:600; padding:8px 0; } .lecture td small { display:block; color:var(--gris); font-size:12px; } .lecture td.mal { color:var(--rouge); font-weight:650; }
@@ -239,8 +271,18 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
   .cotes .ic { display:inline-block; --t:18px; }
   .plus { padding:4px 12px 18px; gap:14px; }
   .noms li { grid-template-columns:96px 46px minmax(0,1fr) auto; }
-  .bilan { padding:0 12px 30px; }
-  .duo { grid-template-columns:minmax(0,1fr); }
+  #z-histo { padding:0 12px 30px; }
+  #z-histo .filtres { margin:0 -12px; padding:0 12px 8px; } #z-histo .filtres select { max-width:none; }
+  .boutons { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -12px; padding:0 12px 12px; } .boutons button { flex:none; }
+  .chiffres { grid-template-columns:repeat(3,minmax(0,1fr)); } .chiffres small { min-height:0; }
+  .jt { display:none; } .jours { border-top:1px solid var(--trait); }
+  .jr > button { display:flex; flex-wrap:wrap; gap:6px 11px; padding:11px 0 11px 20px; } .jr > button::before { left:2px; top:17px; }
+  .jr .nm { flex:1 1 65%; } .jr .n.u { order:1; flex:0 0 auto; } .part { order:2; flex:1 0 100%; } .jr .n:not(.u) { order:3; }
+  .jr .n:not(.u) { font-size:12.5px; text-align:left; white-space:nowrap; } .jr .n:not(.u)::after { content:" " attr(data-n); color:var(--gris); }
+  .al { grid-template-columns:40px minmax(0,1fr) auto; gap:6px 8px; padding:10px 0; } .al .h { grid-row:1 / 3; }
+  .al .r { grid-area:1 / 3; align-self:start; max-width:112px; } .al .k { grid-area:2 / 2; display:flex; gap:6px; } .al .t { grid-area:2 / 3; display:flex; gap:5px; align-items:baseline; }
+  .mt { padding:14px 0 6px; } .suite { padding-left:0; }
+  .rent th:first-child, .rent td:first-child { width:auto; } .rent th:last-child, .rent td:last-child { display:none; } #z-histo th, #z-histo td { padding-left:11px; } #z-histo th:first-child, #z-histo td:first-child { padding-left:0; }
   .large { margin:0 -12px; padding:0 12px; } .lecture { padding:0 12px; }
 }
 </style>
@@ -257,7 +299,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
 <div id="app" hidden>
   <header class="tete">
     <div>
-      <nav class="pages" aria-label="Pages"><a href="#/" class="on" aria-current="page">Erreurs</a><a href="../cotes/">Comparateur</a><a href="../">NBA</a><a href="../stats/">Stats</a></nav>
+      <nav class="pages" aria-label="Pages"><a href="#/" id="p-fil" class="on">En cours</a><a href="#/historique" id="p-histo">Historique</a><a href="../cotes/">Comparateur</a><a href="../">NBA</a><a href="../stats/">Stats</a></nav>
       <span class="etat" id="etat"></span>
       <span class="outils"><button id="b-theme" aria-label="Changer entre clair et sombre">Sombre</button></span>
     </div>
@@ -277,7 +319,11 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
         <div id="fil"></div>
         <details class="lecture" id="lecture" hidden><summary>Ce qui est lu en ce moment</summary><div id="lec"></div></details>
       </div>
-      <div class="bilan" id="z-bilan" hidden></div>
+      <div id="z-histo" hidden>
+        <div class="filtres"><input class="cherche" id="h-q" type="search" placeholder="Joueur, équipe, pari" aria-label="Chercher dans l'historique"><span id="h-sel"></span></div>
+        <div class="boutons" id="h-sites" role="group" aria-label="Sites"></div>
+        <div id="h-corps"></div>
+      </div>
     </main>
   </div>
 </div>
@@ -451,7 +497,7 @@ const CANAUX = [["nba", "NBA", "NBA"], ["football", "Football", "Football"], ["b
   ["volley", "Volley", "Volley"], ["handball", "Handball", "Handball"], ["combat", "Boxe et MMA", "Boxe"], ["hiver", "Sports d'hiver", "Biathlon"], ["autres", "Autres sports", ""]];
 const COLONNES = [...new Set([...memo.lire("sites", []), 0, 1, 2, 3, 4, 5])].filter(i => i >= 0 && i < 6);      // meme ordre que dans le comparateur
 let lec = [], fil = null, vives = {}, version = null, releve = 0, suivis = 0, bilan = null, panne = "", canal = "", vue = "fil", cible = "";
-let filtre = {site: -1, valeur: 0, doute: memo.lire("err_doute", false), q: ""}, tri = memo.lire("err_tri", "t"), periode = 0;
+let filtre = {site: -1, valeur: 0, doute: memo.lire("err_doute", false), q: ""}, tri = memo.lire("err_tri", "t");
 const ouvertes = new Set(), connues = new Set(), arrivees = new Map();
 let vus = memo.lire("err_vus", null), vuAvant = 0, tVu = 0;
 
@@ -498,7 +544,7 @@ function peindreCanaux() {
   const plein = [], vides = [];
   for (const [c] of [[""], ...CANAUX]) {
     const l = grouper(fil.filter(f => solide(f) && dansCanal(f, c))), n = l.filter(x => cours(x.f)).length, der = l.length && l.reduce((a, b) => b.f.t > a.f.t ? b : a).f, neuf = nonLues(c);
-    const h = `<a class="canal${c === canal ? " on" : ""}${der ? "" : " vide"}" href="#/${c}${vue === "bilan" || vue === "live" ? (c ? "/" : "") + (vue === "live" && c === "nba" ? "live" : "bilan") : ""}"${c === canal ? ' aria-current="true"' : ""}>${signeCanal(c)}<span><b>${esc(nomCanal(c))}${n ? `<i class="nb">${n}</i>` : ""}</b><small>${n ? `<em>${n} en cours</em>, ` : ""}${
+    const h = `<a class="canal${c === canal ? " on" : ""}${der ? "" : " vide"}" href="#/${c}"${c === canal ? ' aria-current="true"' : ""}>${signeCanal(c)}<span><b>${esc(nomCanal(c))}${n ? `<i class="nb">${n}</i>` : ""}</b><small>${n ? `<em>${n} en cours</em>, ` : ""}${
       der ? `${mid(der) ? "Middle" : `${SITES[der.i]} ${cote(der.k)}`}, ${esc(der.p)}` : "rien ces derniers jours"}</small></span><span class="d"><span>${der ? (paris(der.t).n === paris(maintenant()).n ? heure(der.t) : paris(der.t).n === paris(maintenant()).n - 1 ? "hier" : `${paris(der.t).j}/${paris(der.t).m + 1}`) : ""}</span>${
       neuf ? `<i title="${neuf} nouvelle${neuf > 1 ? "s" : ""} depuis ta dernière visite">${neuf}</i>` : ""}</span></a>`;
     (der || !c || c === canal ? plein : vides).push(h);
@@ -653,126 +699,168 @@ function peindreFil() {
 let plusLoin = 60;
 function peindreFronton() {
   const l = grouper(fil.filter(f => solide(f) && dansCanal(f, canal))), n = l.filter(x => cours(x.f) && !mid(x.f)).length, nm = l.filter(x => cours(x.f) && mid(x.f)).length, fini = l.filter(x => !cours(x.f)), d = milieu(fini.filter(x => !x.f.live).map(x => x.f.du).filter(x => x));
-  const t = vue === "live" ? "Tout ce qui a été envoyé sur les joueurs NBA. Un pari compte une fois par site, à la cote de sa première alerte, avec une unité jouée sur chacun. Mis à jour après chaque match." : vue === "bilan" ? "Une unité jouée sur chaque erreur, à la cote repérée." : `${n || nm ? `<b>${[n && `${n} erreur${n > 1 ? "s" : ""}`, nm && `${nm} middle${nm > 1 ? "s" : ""}`].filter(Boolean).join(" et ")} en cours.</b> ` : ""}${fini.length ? `${fini.length} terminée${fini.length > 1 ? "s" : ""} ces derniers jours${d && fini.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}.` : ""}${
+  const t = `${n || nm ? `<b>${[n && `${n} erreur${n > 1 ? "s" : ""}`, nm && `${nm} middle${nm > 1 ? "s" : ""}`].filter(Boolean).join(" et ")} en cours.</b> ` : ""}${fini.length ? `${fini.length} terminée${fini.length > 1 ? "s" : ""} ces derniers jours${d && fini.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}.` : ""}${
     canal === "nba" ? ` Les paris de valeur et leur suivi restent sur la page <a href="../">NBA</a>.` : ""}`;
-  const v = canal ? canal + "/" : "";
-  poser($("#fronton"), `<h1>${signeCanal(canal)}${esc(nomCanal(canal))}</h1><div class="onglets"><a href="#/${canal}" class="${vue === "fil" ? "on" : ""}">Le fil</a><a href="#/${v}bilan" class="${vue === "bilan" ? "on" : ""}">Bilan</a>${!canal || canal === "nba" ? `<a href="#/nba/live" class="${vue === "live" ? "on" : ""}">Bilan NBA</a>` : ""}</div>${t ? `<p>${t}</p>` : ""}`);
+  poser($("#fronton"), `<h1>${signeCanal(canal)}${esc(nomCanal(canal))}</h1><div class="onglets"><a href="#/${canal}" class="on">En cours</a><a href="#/historique${canal ? "/" + (canal === "nba" ? "nba-avant" : canal) : ""}">Historique</a></div>${t ? `<p>${t}</p>` : ""}`);
 }
 
-/* ------------------------------------------------------------------ bilan. Ligne : [heure, canal, site, famille, cote, valeur, duree, fin, valeur au coup d'envoi, resultat, gain, genre, type, TRJ croise, qui donne le prix juste] */
-const T = 0, CA = 1, SI = 2, FA = 3, CO = 4, VA = 5, DU = 6, FI = 7, CL = 8, RE = 9, GA = 10, GE = 11, TY = 12, TR = 13, JU = 14;
-const regle = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
-const somme = l => l.reduce((a, b) => a + b, 0), moyenne = l => l.length ? somme(l) / l.length : null;
-function mesures(l) {
-  const r = l.filter(regle), c = l.map(x => x[CL]).filter(x => x !== null), g = somme(r.map(x => x[GA] || 0));
-  return {n: l.length, val: moyenne(l.map(x => x[VA]).filter(x => x !== null)), du: milieu(l.map(x => x[DU]).filter(x => x !== null)), clv: moyenne(c), nc: c.length, r: r.length, g: r.filter(x => x[RE][0] === "G").length, gain: g, roi: r.length ? g / r.length : null};
+/* ------------------------------------------------------------------ historique : ce qui a ete propose, canal par canal, et ce qui est passe. Ligne : voir historique.py */
+const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21;
+const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA live", "NBA"], ...CANAUX.slice(1)];
+const REGLES = 1798110000;                           // 24/12 a midi : les alertes NBA d'avant suivaient d'autres regles
+const PMU = SITES.indexOf("PMU");
+const somme = l => l.reduce((a, b) => a + b, 0), virgule = (x, d = 2) => x.toFixed(d).replace(".", ",").replace("-", "−");
+const unites = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2).replace(".", ","), teinte = x => Math.abs(x) < 5e-3 ? "" : x > 0 ? "g" : "p";
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const TRANCHES = {
+  cote: [["Moins de 1,50", 0, 1.5], ["1,50 à 1,80", 1.5, 1.8], ["1,80 à 2,00", 1.8, 2], ["2,00 à 2,50", 2, 2.5], ["2,50 à 4,00", 2.5, 4], ["4,00 à 8,00", 4, 8], ["8,00 et plus", 8, 1e9]],
+  trj: [["Moins de 98 %", 0, .98], ["98 à 100 %", .98, 1], ["100 à 102,5 %", 1, 1.02495], ["102,5 à 104 %", 1.02495, 1.04], ["104 à 106 %", 1.04, 1.06], ["106 à 110 %", 1.06, 1.1], ["110 % et plus", 1.1, 99]],
+  valeur: [["Négative", -9, 0], ["0 à 10 %", 0, .1], ["10 à 20 %", .1, .2], ["20 à 40 %", .2, .4], ["40 % et plus", .4, 99]],
+  duree: [["Moins de 15 s", 0, 15], ["15 à 60 s", 15, 60], ["1 à 3 min", 60, 180], ["3 à 10 min", 180, 600], ["10 min à 1 h", 600, 3600], ["Plus de 1 h", 3600, 1e12]]};
+const GENRES = ["Même ligne", "Ligne voisine", "Middle", "Grosse alerte (dès 102,5 %)", "Petite alerte (96 à 102,5 %)", "Bonne valeur", "Un seul avis en face", "La cote ne paie pas assez"];
+const tranche = (nom, c) => x => x[c] === null || x[c] === undefined ? null : (i => i < 0 ? null : i)(TRANCHES[nom].findIndex(t => x[c] >= t[1] && x[c] < t[2]));
+// chaque dimension sert de filtre (liste) et de tableau de rentabilite. cle : valeur d'une ligne ; lib : son nom ; tous : nom du choix « sans filtre »
+const DIMS = {
+  sens: {nom: "Moins de ou plus de", tous: "Moins de et plus de", cle: x => x[SE] || null, lib: k => k === "moins" ? "Moins de" : "Plus de"},
+  site: {nom: "Site", cle: x => x[SI], lib: i => `${ic(DOMAINES[i])}${SITES[i] || "?"}`},
+  type: {nom: "Type de pari", tous: "Tous les types de pari", cle: x => x[FM], lib: k => esc(k)},
+  cote: {nom: "Cote", tous: "Toutes les cotes", cle: tranche("cote", CO), lib: i => TRANCHES.cote[i][0], rang: 1},
+  trj: {nom: "TRJ", tous: "Tous les TRJ", cle: tranche("trj", TR), lib: i => TRANCHES.trj[i][0], rang: 1},
+  valeur: {nom: "Valeur estimée", tous: "Toutes les valeurs", cle: tranche("valeur", VA), lib: i => TRANCHES.valeur[i][0], rang: 1},
+  genre: {nom: "Type d'alerte", tous: "Tous les types d'alerte", cle: x => x[GE], lib: i => GENRES[i], rang: 1},
+  face: {nom: "Site en face", tous: "Tous les sites en face", note: "Le site dont la cote contraire a servi de comparaison.", cle: x => x[FA] >= 0 ? x[FA] : null, lib: i => SITES[i] || "?"},
+  quart: {nom: "Moment du match", tous: "Tout le match", cle: x => x[CA] === "nba-live" ? x[QT] : null, lib: i => i ? `${i}${i > 1 ? "e" : "er"} quart-temps` : "Mi-temps ou avant", rang: 1},
+  duree: {nom: "Durée de l'alerte", tous: "Toutes les durées", cle: tranche("duree", DU), lib: i => TRANCHES.duree[i][0], rang: 1},
+  comp: {nom: "Compétition", tous: "Toutes les compétitions", cle: x => x[CP] || null, lib: k => esc(k)}};
+const PERIODES = [["0", "Depuis le début"], ["r", "Depuis le 24 décembre (règles actuelles)"], ["1", "Dernier jour"], ["7", "7 derniers jours"], ["30", "30 derniers jours"]];
+const ETATS = [["", "Tous les résultats"], ["g", "Passés"], ["p", "Perdus"], ["a", "En attente"]];
+const VIDE = {res: "", sites: [], q: "", jour: null, dim: {}};
+let hf = Object.assign({per: "0", envoi: 1, ordre: "h"}, memo.lire("err_histo", {}), structuredClone(VIDE)), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hJours = 30, hVu = "";
+const noterH = () => memo.noter("err_histo", {per: hf.per, envoi: hf.envoi, ordre: hf.ordre});
+const nomH = c => c ? (H_CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les canaux", signeH = c => c ? signeCanal(c.startsWith("nba-") ? "nba" : c) : signeCanal("");
+const nuit = x => x[JR] ??= paris(x[T] - 8 * 3600).n, JR = 22;      // la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
+const etatH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE] === "P/2" ? "p" : x[RE] ? "r" : x[ST] < maintenant() - 86400 ? "s" : "a";      // r : rembourse ou joueur absent ; s : resultat introuvable
+const compte = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
+function mesureH(l) {
+  const e = {g: 0, p: 0, r: 0, a: 0, s: 0};
+  let u = 0, n = 0, c = 0;
+  for (const x of l) { e[etatH(x)]++; c += x[CO]; if (compte(x)) { n++; u += x[GA] || 0; } }
+  return {...e, total: l.length, n, u, roi: n ? u / n : 0, taux: e.g + e.p ? e.g / (e.g + e.p) : null, cote: l.length ? c / l.length : 0};
 }
-const unites = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2).replace(".", ",");
-const teinte = x => x === null || Math.abs(x) < 1e-9 ? "" : x > 0 ? "g" : "p";
-function tableau(titre, note, l, cle, nom, ordre) {
-  const g = new Map();
-  for (const x of l) { const k = cle(x); g.has(k) ? g.get(k).push(x) : g.set(k, [x]); }
-  if (g.size < 1) return "";
-  const li = [...g].sort(ordre || ((a, b) => b[1].length - a[1].length)).map(([k, x]) => {
-    const m = mesures(x);
-    return `<tr><td>${nom(k)}</td><td>${m.n}</td><td>${m.val === null ? "–" : signePct(m.val)}</td><td>${duree(m.du)}</td><td class="${teinte(m.clv)}">${m.nc ? signePct(m.clv, 1) : "–"}</td><td>${m.r || "–"}</td><td>${m.r ? m.g : "–"}</td><td class="${m.r ? teinte(m.gain) : ""}">${m.r ? unites(m.gain) : "–"}</td></tr>`;
-  });
-  return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table><thead><tr><th></th><th>Erreurs</th><th>Valeur moyenne</th><th>Durée médiane</th><th>Valeur au coup d'envoi</th><th>Réglées</th><th>Gagnées</th><th>Gain</th></tr></thead><tbody>${li.join("")}</tbody></table></div>`;
+function filtrerH(c, sans = {}) {                    // sans : filtres laisses de cote (tableaux de comparaison, colonne de gauche)
+  const q = plat(hf.q).split(/\s+/).filter(Boolean), auj = paris(maintenant() - 8 * 3600).n, d = Object.entries(hf.dim).filter(([k]) => !(sans.dim || []).includes(k));
+  return bilan.h.filter(x => (!c || x[CA] === c) && (!hf.envoi || x[EN]) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
+    && (sans.tout || (sans.jour || hf.jour === null || nuit(x) === hf.jour) && (sans.res || !hf.res || etatH(x) === hf.res) && (sans.site || !hf.sites.length || hf.sites.includes(x[SI]))
+      && d.every(([k, v]) => DIMS[k].cle(x) === v) && q.every(m => plat(`${x[MA]} ${x[PA]} ${x[MT]} ${x[CP]} ${SITES[x[SI]]}`).includes(m))));
 }
-const DUREES = [["Moins de 2 min", 0, 120], ["2 à 10 min", 120, 600], ["10 à 30 min", 600, 1800], ["30 min à 2 h", 1800, 7200], ["Plus de 2 h", 7200, 1e12]];
-const TRJS = [["Moins de 100 %", 0, 1], ["100 à 102,5 %", 1, 1.025], ["102,5 à 105 %", 1.025, 1.05], ["105 à 110 %", 1.05, 1.1], ["110 % et plus", 1.1, 99]];
-const COTES = [["Moins de 2", 0, 2], ["2 à 3", 2, 3], ["3 à 5", 3, 5], ["5 à 10", 5, 10], ["10 et plus", 10, 1e9]];
-function gains(l) {                                  // cumul, une unite sur chaque erreur reglee
-  const r = l.filter(regle);
+function nomJour(n, c) {
+  const d = new Date(n * 864e5), e = new Date((n + 1) * 864e5), auj = paris(maintenant() - 8 * 3600).n, j = x => `${x.getUTCDate()}${x.getUTCDate() === 1 ? "er" : ""}`, m = x => MOIS[x.getUTCMonth()];
+  if (c && c.startsWith("nba-")) return `${n === auj ? "Cette nuit, du" : "Nuit du"} ${j(d)}${m(d) === m(e) ? "" : " " + m(d)} au ${j(e)} ${m(e)}`;
+  const s = JOURS[d.getUTCDay()];
+  return n === auj ? `Aujourd'hui, ${j(d)} ${m(d)}` : n === auj - 1 ? `Hier, ${j(d)} ${m(d)}` : `${s[0].toUpperCase()}${s.slice(1)} ${j(d)} ${m(d)}`;
+}
+function fourchette(l) {                             // rendement a 95 % : on retire au hasard les matchs et joueurs (leurs paris gagnent ou perdent ensemble)
+  const par = new Map(); let s = 7;
+  for (const x of l) if (compte(x)) { const k = x[MA] + (x[CP] === "NBA" ? x[PA].split(/ plus de | moins de /)[0] : ""), y = par.get(k) || [0, 0]; par.set(k, [y[0] + (x[GA] || 0), y[1] + 1]); }
+  const v = [...par.values()], r = [], hasard = () => (s = s * 16807 % 2147483647) / 2147483647;
+  if (v.length < 5) return null;
+  for (let i = 0; i < 400; i++) { let a = 0, b = 0; for (let k = 0; k < v.length; k++) { const y = v[Math.floor(hasard() * v.length)]; a += y[0]; b += y[1]; } r.push(a / b); }
+  r.sort((a, b) => a - b);
+  return [r[10], r[389]];
+}
+function gains(l) {                                  // cumul, une unite sur chaque alerte reglee
+  const r = l.filter(compte);
   if (r.length < 5) return "";
   let s = 0;
   const c = [[r[0][T], 0], ...r.map(x => [x[T], s += x[GA] || 0])], ys = c.map(x => x[1]), a = Math.min(0, ...ys), b = Math.max(0, ...ys), m = Math.max((b - a) * .1, .5), y0 = a - m, y1 = b + m, X = i => (i / (c.length - 1) * 1000).toFixed(1), Y = y => ((y1 - y) / (y1 - y0) * 100).toFixed(2), grad = graduations(y0, y1, 4);
-  traces.set("gains", {lire: x => { const i = Math.round(x * (c.length - 1)); return `<b>${unites(c[i][1])}</b> après ${i} pari${i > 1 ? "s" : ""}<br>${quand(c[i][0])}`; }});
-  return `<div><h2>Gain cumulé</h2><p class="petit">Une unité jouée sur chaque erreur réglée, dans l'ordre où elles ont été repérées.</p><figure class="courbe"><div class="trace" data-tr="gains" style="height:170px"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${grad.map(y => `<line class="${Math.abs(y) < 1e-9 ? "fin" : "gr"}" x1="0" x2="1000" y1="${Y(y)}" y2="${Y(y)}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="a" d="M${c.map((x, i) => `${X(i)} ${Y(x[1])}`).join("L")}" vector-effect="non-scaling-stroke"/></svg>${grad.map(y => `<span class="y" style="top:${Y(y)}%">${unites(y).replace(/,00$/, "")}</span>`).join("")}</div><div class="axe"><span>1er pari</span><span>${r.length}e pari</span></div></figure></div>`;
+  traces.set("gains", {lire: x => { const i = Math.round(x * (c.length - 1)); return `<b>${unites(c[i][1])}</b> après ${pluriel(i, "pari")}<br>${quand(c[i][0])}`; }});
+  return `<h2>Gain cumulé</h2><p class="petit">Une unité jouée sur chaque pari, dans l'ordre où ils ont été proposés.</p><figure class="courbe large-c"><div class="trace" data-tr="gains" style="height:190px"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${grad.map(y => `<line class="${Math.abs(y) < 1e-9 ? "fin" : "gr"}" x1="0" x2="1000" y1="${Y(y)}" y2="${Y(y)}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="a" d="M${c.map((x, i) => `${X(i)} ${Y(x[1])}`).join("L")}" vector-effect="non-scaling-stroke"/></svg>${grad.map(y => `<span class="y" style="top:${Y(y)}%">${unites(y).replace(/,00$/, "")}</span>`).join("")}</div><div class="axe"><span>1er pari</span><span>${r.length}e pari</span></div></figure>`;
 }
-function bilanMiddles(l) {                           // une unite repartie sur les deux paris de chacun
-  if (!l.length) return "";
-  const r = l.filter(regle), g = somme(r.map(x => x[GA] || 0)), n = r.filter(x => x[RE] === "G").length, d = milieu(l.map(x => x[DU]).filter(x => x));
-  return `<h2>Middles</h2><p class="petit">Deux paris chez deux sites, « plus » sur une ligne basse et « moins » sur une ligne haute. Une unité répartie sur les deux.</p><p style="max-width:72ch;line-height:1.5;margin:8px 0 0"><b>${l.length} middle${l.length > 1 ? "s" : ""}</b>${
-    d && l.length > 3 ? `, la moitié ont tenu plus de ${duree(d)}` : ""}. ${r.length ? `${r.length} réglé${r.length > 1 ? "s" : ""}, les deux paris sont passés ${n} fois : <b>${unites(g)}</b>, soit ${signePct(g / r.length, 1)}.` : "Les premiers résultats arrivent après les matchs."}</p>`;
+const part = m => { const t = m.total || 1, b = (k, n) => n ? `<i class="${k}" style="flex:${n / t}"></i>` : ""; return `<span class="part" aria-hidden="true">${b("g", m.g)}${b("p", m.p)}${b("a", m.a + m.r + m.s)}</span>`; };
+function peindreCanauxH() {
+  poser($("#canaux"), [["", "Tous les canaux"], ...H_CANAUX].map(([c, n]) => {
+    const l = bilan ? filtrerH(c, {tout: 1}) : [], m = mesureH(l);
+    if (!l.length && c && c !== hCanal) return "";
+    return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} sur ${m.g + m.p}` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${unites(m.u)}</b><small>${signePct(m.roi)}</small>` : ""}</span></a>`;
+  }).join(""));
 }
-function peindreBilan() {
-  const z = $("#z-bilan");
-  if (!bilan) { poser(z, `<p class="pas">Chargement du bilan…</p>`); return; }
-  const tout = bilan.l.filter(x => dansCanal({c: x[CA]}, canal) && (filtre.doute || !x[GE]) && (!periode || x[T] > maintenant() - periode * 86400)), l = tout.filter(x => x[TY] !== "mid"), mids = bilanMiddles(tout.filter(x => x[TY] === "mid")), m = mesures(l), fin = l.filter(x => x[DU] !== null);
-  const choix = `<div class="filtres" style="padding:0"><select id="f-periode" aria-label="Période">${[[0, "Depuis le début"], [7, "7 derniers jours"], [30, "30 derniers jours"]].map(([v, n]) => `<option value="${v}"${v === periode ? " selected" : ""}>${n}</option>`).join("")}</select>
-    <label title="Un seul avis en face, écart que le prix juste n'explique pas, ou petite erreur NBA (96 à 102,5 % de TRJ)"><input type="checkbox" id="f-doute2"${filtre.doute ? " checked" : ""}> Avec les incertaines et les petites</label></div>`;
-  if (!l.length) { poser(z, choix + `<p class="pas" style="padding-left:0">Aucune erreur pour l'instant dans ce sport.</p>${mids}`); return; }
-  const corr = fin.filter(x => x[FI] === "c" || x[FI] === "f").length, phrases = [
-    `<b>${m.n} erreur${m.n > 1 ? "s" : ""}</b> depuis le ${paris(l[0][T]).j}${paris(l[0][T]).j === 1 ? "er" : ""} ${MOIS[paris(l[0][T]).m]}.`,
-    fin.length > 3 && `La moitié ont tenu plus de ${duree(m.du)}, et le site a corrigé ou retiré sa cote dans ${pct(corr / fin.length, 0)} des cas.`,
-    m.nc && `Au coup d'envoi, elles valaient en moyenne <b>${signePct(m.clv, 1)}</b> par rapport au dernier prix juste (${m.nc} mesurée${m.nc > 1 ? "s" : ""}).`,
-    m.r ? `${m.r} pari${m.r > 1 ? "s" : ""} réglé${m.r > 1 ? "s" : ""}, ${m.g} gagné${m.g > 1 ? "s" : ""} : <b>${unites(m.gain)}</b> pour une unité sur chacun, soit ${signePct(m.roi, 1)}.` : "Les premiers résultats arrivent après les matchs."].filter(Boolean);
-  const par = DUREES.map(([n, a, b]) => [n, fin.filter(x => x[DU] >= a && x[DU] < b).length]), max = Math.max(1, ...par.map(x => x[1])), gain = gains(l);
-  const durees = fin.length > 3 ? `<div><h2>Combien de temps elles tiennent</h2><p class="petit">Le temps qu'il reste pour jouer une fois l'erreur repérée.</p><div class="barres">${par.map(([n, k]) => `<span>${n}</span><div title="${k} erreur${k > 1 ? "s" : ""}, ${pct(k / fin.length, 0)}">${k ? `<i style="width:${(k / max * 80).toFixed(1)}%"></i>` : ""}<b>${k}</b></div>`).join("")}</div></div>` : "";
-  poser(z, `${choix}<p style="max-width:72ch;line-height:1.5;margin:14px 0 0">${phrases.join(" ")}</p>${m.r && m.r < 100 ? `<p class="petit" style="margin-top:6px">Avec moins de 100 paris réglés, le gain dépend surtout de la chance. La valeur au coup d'envoi dit plus tôt si les erreurs étaient vraies.</p>` : ""}
-    ${gain && durees ? `<div class="duo">${gain}${durees}</div>` : gain || durees}
-    ${mids}
-    ${canal ? "" : tableau("Par sport", "", l, x => x[CA], c => `<a href="#/${c}/bilan" style="text-decoration:none">${signeCanal(c)}${esc(nomCanal(c))}</a>`)}
-    ${tableau("Par site", "Le site dont la cote était trop haute.", l, x => x[SI], i => `${ic(DOMAINES[i])}${SITES[i] || "?"}`)}
-    ${tableau("Par type de pari", "", l, x => x[FA], i => bilan.familles[i])}
-    ${l.some(x => x[JU] >= 0) ? tableau("Qui donne le prix juste", "Le site auquel la cote a été comparée. Une référence passe avant les autres sites français.", l.filter(x => x[JU] !== undefined), x => x[JU], i => i < 0 ? "Les autres sites français" : `${ic(DOMAINES[i])}${SITES[i]}`) : ""}
-    ${tableau("Par cote", "", l, x => COTES.findIndex(c => x[CO] >= c[1] && x[CO] < c[2]), i => COTES[i][0], (a, b) => a[0] - b[0])}
-    ${tableau("Par TRJ croisé", "Erreurs où deux sites, en face à face, rendent plus que la mise.", l.filter(x => x[TR]), x => TRJS.findIndex(c => x[TR] >= c[1] && x[TR] < c[2]), i => TRJS[i][0], (a, b) => a[0] - b[0])}`);
+function peindreFiltresH() {
+  const l = bilan.h.filter(x => (!hCanal || x[CA] === hCanal) && (!hf.envoi || x[EN])), opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${n}</option>`).join("");
+  const sel = (id, L, v, nom) => `<select id="${id}" aria-label="${nom}"${v !== "" && v !== null && v !== undefined && L.length && String(v) !== String(L[0][0]) ? ' class="mis"' : ""}>${opt(L, v)}</select>`;
+  const listes = Object.entries(DIMS).filter(([k]) => k !== "site").map(([k, D]) => {
+    const n = new Map(); for (const x of l) { const v = D.cle(x); if (v !== null) n.set(v, (n.get(v) || 0) + 1); }
+    if (n.size < 2) { delete hf.dim[k]; return ""; }
+    const L = [...n].sort(D.rang ? (a, b) => a[0] - b[0] : (a, b) => b[1] - a[1]).map(([v, c]) => [v, `${D.lib(v)} (${c})`]);
+    if (k in hf.dim && !n.has(hf.dim[k])) delete hf.dim[k];
+    return sel("d-" + k, [["", D.tous], ...L], hf.dim[k] ?? "", D.nom);
+  }).join("");
+  const sites = [...new Set(l.map(x => x[SI]))].filter(i => i >= 0).sort((a, b) => a - b), nba = !hCanal || hCanal === "nba-avant";
+  if (!nba && hf.per === "r") hf.per = "0";
+  hf.sites = hf.sites.filter(i => sites.includes(i));
+  const actifs = hf.q || hf.res || hf.sites.length || hf.jour !== null || Object.keys(hf.dim).length;
+  poser($("#h-sel"), `${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${listes}${sel("h-envoi", [[1, "Envoyées sur Telegram"], [0, "Tout ce qui a été détecté"]], hf.envoi, "Alertes")}`);
+  poser($("#h-sites"), sites.length < 2 ? "" : sites.map(i => `<button data-site="${i}" aria-pressed="${hf.sites.includes(i)}">${ic(DOMAINES[i])}${SITES[i]}</button>`).join("") + (actifs ? `<button id="h-raz">Effacer les filtres</button>` : ""));
 }
-
-/* ------------------------------------------------------------------ bilan du live. Ligne : voir suivi.bilan_live */
-const LV = {T: 0, M: 1, J: 2, P: 3, S: 4, L: 5, C: 6, I: 7, F: 8, R: 9, G: 10, Q: 11, D: 12, E: 13, U: 14};
-let lv = Object.assign({sens: "moins", site: -1, jours: 0, quoi: "live", genre: -1}, memo.lire("err_live", {})), lvTout = false;
-const regleL = x => x[LV.E] === "G" || x[LV.E] === "P", virgule = (x, d = 2) => x.toFixed(d).replace(".", ",").replace("-", "−");
-function mesureL(l) { const n = l.length, g = l.filter(x => x[LV.E] === "G").length, u = somme(l.map(x => x[LV.U] || 0)); return {n, g, u, roi: n ? u / n : 0, cote: n ? somme(l.map(x => x[LV.C])) / n : 0}; }
-function fourchette(l) {                             // rendement a 95 % : on retire au hasard les joueurs (les paris d'un meme joueur gagnent ou perdent ensemble)
-  const par = new Map(); let s = 7;
-  for (const x of l) { const k = x[LV.M] + x[LV.J], y = par.get(k) || [0, 0]; par.set(k, [y[0] + (x[LV.U] || 0), y[1] + 1]); }
-  const v = [...par.values()], r = [], hasard = () => (s = s * 16807 % 2147483647) / 2147483647;
-  if (v.length < 5) return null;
-  for (let i = 0; i < 600; i++) { let a = 0, b = 0; for (let k = 0; k < v.length; k++) { const y = v[Math.floor(hasard() * v.length)]; a += y[0]; b += y[1]; } r.push(a / b); }
-  r.sort((a, b) => a - b);
-  return [r[15], r[584]];
+function chiffresH(l) {
+  const m = mesureH(l), f = hVue === "rentable" ? fourchette(l) : null, c = (n, v, d, cl = "") => `<div><span>${n}</span><b class="${cl}">${v}</b><small>${d}</small></div>`;
+  return `<div class="chiffres">${c("Proposés", m.total, "paris")}${c("Passés", m.g, m.taux === null ? "aucun résultat encore" : `${pct(m.taux, 0)} des paris finis`, m.g ? "g" : "")}${c("Perdus", m.p, "", m.p ? "p" : "")}${c("En attente", m.a, m.r + m.s ? `et ${pluriel(m.r + m.s, "annulé")} ou sans résultat` : "")}${
+    c("Gain", m.n ? unites(m.u) : "–", m.n ? `unités, soit ${signePct(m.roi, 1)}` : "", m.n ? teinte(m.u) : "")}</div>${
+    f ? `<p class="petit note">Le vrai rendement est sans doute entre ${signePct(f[0])} et ${signePct(f[1])}. ${f[0] > 0 ? "Même le bas de cette fourchette est gagnant." : f[1] < 0 ? "Même le haut de cette fourchette est perdant." : "Tant que cette fourchette contient zéro, le résultat peut encore venir de la chance."}</p>` : ""}`;
 }
-function tableauL(titre, note, l, cle, nom, ordre) {
+const RES = {G: ["Passé", "g"], P: ["Perdu", "p"], R: ["Remboursé", ""], N: ["Annulé", ""], "G/2": ["À moitié passé", "g"], "P/2": ["À moitié perdu", "p"]};
+function ligneH(x) {
+  const e = etatH(x), r = RES[x[RE]] || (e === "a" ? ["En attente", "att"] : ["Sans résultat", ""]), mid2 = x[GE] === 2, nba = x[CP] === "NBA" && x[PA].match(/ (plus|moins) de /);
+  const quoi = mid2 && (x[RE] === "G/2" || x[RE] === "P/2") ? ["Un seul passé", teinte(x[GA] || 0)] : r, qt = x[CA] === "nba-live" ? DIMS.quart.lib(x[QT]) : "";
+  const pari = nba && !mid2 ? `<b>${esc(x[PA])}</b> ${esc(x[MT].toLowerCase())}` : x[PA] === x[MT] ? `<b>${esc(x[PA])}</b>` : /double/i.test(x[MT]) && x[SE] ? `<b>${esc(x[PA])}</b>, ${esc(x[MT].toLowerCase())}${x[SE] === "moins" ? " : non" : ""}` : `${esc(x[MT])}\u00a0: <b>${esc(x[PA])}</b>`;
+  const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", !x[EN] ? "pas envoyée" : ""].filter(Boolean).join(", ");
+  const suite = x[ID] && fil && fil.some(f => f.id === x[ID]) ? ` <a href="#/e/${encodeURIComponent(x[ID])}">détail</a>` : "";
+  return `<div class="al"><span class="h">${heure(x[T])}${hCanal ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${suite}</small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="r"><b class="${quoi[1]}">${quoi[0]}</b><small>${[compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>`;
+}
+function joursH(l) {
+  const par = new Map();
+  for (const x of l) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
+  const js = [...par].sort((a, b) => b[0] - a[0]);
+  if (js.length === 1) hOuverts.add(js[0][0]);
+  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span><span>Gain</span></div>${js.slice(0, hJours).map(([n, x]) => {
+    const m = mesureH(x), o = hOuverts.has(n), tout = hTous.has(n);
+    let dedans = "";
+    if (o) {
+      const s = [...x].sort((a, b) => (hf.ordre === "m" ? a[ST] - b[ST] || (a[MA] < b[MA] ? -1 : a[MA] > b[MA] ? 1 : 0) : 0) || b[T] - a[T]), v = tout ? s : s.slice(0, 80);
+      let avant = "";
+      dedans = `<div class="als">${v.map(y => { const t = hf.ordre === "m" && y[MA] !== avant ? `<div class="mt">${esc(y[MA])}<span class="petit">${(k => `${k.g} passé${k.g > 1 ? "s" : ""} sur ${k.g + k.p}${k.n ? `, ${unites(k.u)}` : ""}`)(mesureH(s.filter(z => z[MA] === y[MA])))}</span></div>` : ""; avant = y[MA]; return t + ligneH(y); }).join("")}${s.length > v.length ? `<button class="suite" data-tous="${n}">Voir les ${s.length} paris de ce jour</button>` : ""}</div>`;
+    }
+    return `<div class="jr${o ? " on" : ""}"><button data-jour="${n}" aria-expanded="${o}"><span class="nm">${nomJour(n, hCanal)}</span>${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span><span class="n u ${teinte(m.u)}">${m.n ? unites(m.u) : "–"}</span></button>${dedans}</div>`;
+  }).join("")}${js.length > hJours ? `<button class="suite" id="h-plus">Voir les ${js.length - hJours} jours d'avant</button>` : ""}</div>`;
+}
+function tableauH(titre, note, l, cle, lib, o = {}) {
   const g = new Map();
-  for (const x of l) { const k = cle(x); if (k === null || k < 0) continue; g.has(k) ? g.get(k).push(x) : g.set(k, [x]); }
-  if (!g.size) return "";
-  return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table><thead><tr><th></th><th>Paris</th><th>Gagnés</th><th>Rendement</th><th>Gain</th><th>Cote</th></tr></thead><tbody>${[...g].sort(ordre || ((a, b) => b[1].length - a[1].length)).map(([k, x]) => { const m = mesureL(x), t = teinte(m.u);
-    return `<tr><td>${nom(k, x)}</td><td>${m.n}</td><td title="${m.g} sur ${m.n}">${pct(m.g / m.n, 0)}</td><td class="${t}">${signePct(m.roi)}</td><td class="${t}">${unites(m.u)}</td><td>${virgule(m.cote)}</td></tr>`; }).join("")}</tbody></table></div>`;
+  for (const x of l) { const k = cle(x); if (k === null) continue; g.has(k) ? g.get(k).push(x) : g.set(k, [x]); }
+  if (g.size < (o.min || 1)) return "";
+  const L = [...g].map(([k, x]) => [k, mesureH(x), x]).filter(x => x[1].n).sort(o.ordre || (o.rang ? (a, b) => a[0] - b[0] : (a, b) => b[1].n - a[1].n)), v = hPlus.has(titre) ? L : L.slice(0, 12);
+  if (!L.length) return "";
+  return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table class="rent"><thead><tr><th></th><th>Paris</th><th>Passés</th><th>Rendement</th><th>Gain</th><th>Cote moyenne</th></tr></thead><tbody>${v.map(([k, m]) => { const t = teinte(m.u), nom = lib(k);
+    return `<tr${m.n < 30 ? ' class="peu" title="Moins de 30 paris : trop peu pour conclure"' : ""}><td>${o.lien ? `<a href="${o.lien(k)}">${nom}</a>` : o.dim ? `<button data-dim="${o.dim}" data-v="${esc(k)}"${o.dim !== "site" && hf.dim[o.dim] === k ? ' aria-pressed="true"' : ""}>${nom}</button>` : nom}</td><td>${m.n}</td><td title="${m.g} sur ${m.g + m.p}">${m.taux === null ? "–" : pct(m.taux, 0)}</td><td class="${t}">${signePct(m.roi)}</td><td class="${t}">${unites(m.u)}</td><td>${virgule(m.cote)}</td></tr>`; }).join("")}</tbody></table></div>${L.length > v.length ? `<button class="suite" data-plus="${esc(titre)}">Voir les ${L.length} lignes</button>` : ""}`;
 }
-const REGLES = 1798110000;                           // 24/12 a midi : les alertes d'avant suivaient d'autres regles (cotes jusqu'a 15)
-const COTES_L = [["Moins de 1,50", 0, 1.5], ["1,50 à 1,80", 1.5, 1.8], ["1,80 à 2,00", 1.8, 2], ["2,00 à 2,50", 2, 2.5], ["2,50 et plus", 2.5, 99]], TRJ_L = [["Moins de 98 %", 0, .98], ["98 à 100 %", .98, 1], ["100 à 102,5 %", 1, 1.02495], ["102,5 à 104 %", 1.02495, 1.04], ["104 à 106 %", 1.04, 1.06], ["106 à 110 %", 1.06, 1.1], ["110 % et plus", 1.1, 99]];
-const DUREE_L = [["Moins de 15 s", 0, 15], ["15 à 60 s", 15, 60], ["1 à 3 min", 60, 180], ["Plus de 3 min", 180, 1e9]], tranche = (T, c) => x => x[c] === null ? -1 : T.findIndex(t => x[c] >= t[1] && x[c] < t[2]), rangs = (a, b) => a[0] - b[0];
-function peindreLive() {
-  const z = $("#z-bilan");
-  if (!bilan) { poser(z, `<p class="pas">Chargement du bilan…</p>`); return; }
-  const vif = lv.quoi !== "avant", source = (vif ? bilan.live : bilan.avant) || [];
-  const PMU = SITES.indexOf("PMU"), brut = source.filter(x => (!lv.jours || x[LV.T] > (lv.jours < 0 ? REGLES : maintenant() - lv.jours * 86400)) && (lv.site < 0 ? !vif || x[LV.I] !== PMU : x[LV.I] === lv.site) && (vif || lv.genre < 0 || x[LV.G] === lv.genre)), tous = brut.filter(regleL), l = lv.sens === "tous" ? tous : tous.filter(x => x[LV.S] === lv.sens);
-  const sites = [...new Set(source.map(x => x[LV.I]))].sort((a, b) => a - b), attente = brut.filter(x => !x[LV.E] && (lv.sens === "tous" || x[LV.S] === lv.sens)).length;
-  const choix = `<div class="onglets quoi" style="margin:4px 0 12px"><a href="#/nba/live" data-quoi="live" class="${vif ? "on" : ""}">Live</a><a href="#/nba/live" data-quoi="avant" class="${vif ? "" : "on"}">Avant-match</a></div><div class="filtres" style="padding:0"><select id="l-sens" aria-label="Sens du pari">${[["moins", "Moins de"], ["plus", "Plus de"], ["tous", "Les deux"]].map(([v, n]) => `<option value="${v}"${v === lv.sens ? " selected" : ""}>${n}</option>`).join("")}</select>
-    <select id="l-site" aria-label="Site">${[[-1, vif ? "Tous les sites, sans PMU" : "Tous les sites"], ...sites.map(i => [i, SITES[i] + (vif && i === PMU ? " (retiré du live)" : "")])].map(([v, n]) => `<option value="${v}"${v === lv.site ? " selected" : ""}>${n}</option>`).join("")}</select>
-    <select id="l-jours" aria-label="Période">${[[0, "Depuis le début"], ...(vif ? [] : [[-1, "Depuis le 24 décembre (règles actuelles)"]]), [1, "Dernières 24 h"], [7, "7 derniers jours"], [30, "30 derniers jours"]].map(([v, n]) => `<option value="${v}"${v === lv.jours ? " selected" : ""}>${n}</option>`).join("")}</select>
-    ${vif ? "" : `<select id="l-genre" aria-label="Taille de l'alerte">${[[-1, "Grosses et petites"], [3, "Grosses (dès 102,5 %)"], [4, "Petites (96 à 102,5 %)"]].map(([v, n]) => `<option value="${v}"${v === lv.genre ? " selected" : ""}>${n}</option>`).join("")}</select>`}</div>`;
-  if (!l.length) { poser(z, choix + `<p class="pas" style="padding-left:0">Aucun pari réglé avec ces choix.${attente ? ` ${attente} attendent la fin de leur match.` : ""}</p>`); return; }
-  const m = mesureL(l), f = fourchette(l), nom = lv.sens === "tous" ? "" : lv.sens === "moins" ? " « Moins de »" : " « Plus de »", jourM = x => vif ? paris(x[LV.T] - 43200).j + " " + MOIS[paris(x[LV.T] - 43200).m] : "", nMatchs = new Set(l.map(x => x[LV.M] + jourM(x))).size;
-  const derniers = [...l].reverse(), vus_ = lvTout ? derniers : derniers.slice(0, 30);
-  poser(z, `${choix}<p style="max-width:72ch;line-height:1.5;margin:14px 0 0"><b>${m.n} paris${nom}</b> réglés sur ${nMatchs} match${nMatchs > 1 ? "s" : ""} : ${m.g} gagnés, soit <b>${pct(m.g / m.n, 0)}</b>, à une cote moyenne de ${virgule(m.cote)}. Gain : <b>${unites(m.u)}</b> unités, soit <b>${signePct(m.roi, 1)}</b>.${attente ? ` ${attente} en attente de la fin de leur match.` : ""}</p>
-    ${f ? `<p class="petit" style="margin-top:6px">Le vrai rendement est sans doute entre ${signePct(f[0])} et ${signePct(f[1])}. ${f[0] > 0 ? "Même le bas de cette fourchette est gagnant." : f[1] < 0 ? "Même le haut de cette fourchette est perdant." : "Tant que cette fourchette contient zéro, le résultat peut encore venir de la chance."}</p>` : ""}
-    ${tableauL("Moins de ou plus de", "", tous, x => x[LV.S], k => k === "moins" ? "Moins de" : "Plus de")}
-    ${gains(l.map(x => { const y = []; y[T] = x[LV.T]; y[RE] = x[LV.E]; y[GA] = x[LV.U]; return y; }))}
-    ${tableauL("Par statistique", "", l, x => x[LV.P], k => esc(k))}
-    ${tableauL("Par cote", "", l, tranche(COTES_L, LV.C), i => COTES_L[i][0], rangs)}
-    ${tableauL("Par TRJ", "", l, tranche(TRJ_L, LV.R), i => TRJ_L[i][0], rangs)}
-    ${tableauL("Par référence en face", "Le site dont la cote contraire a servi de comparaison.", l, x => x[LV.F], i => SITES[i] || "?")}
-    ${tableauL("Par site", "", l, x => x[LV.I], i => `${ic(DOMAINES[i])}${SITES[i] || "?"}`)}
-    ${!vif ? "" : tableauL("Par moment du match", "", l, x => x[LV.Q], i => i ? `${i}${i > 1 ? "e" : "er"} quart-temps` : "Mi-temps ou avant", rangs)}
-    ${tableauL("Par durée de l'alerte", "", l, tranche(DUREE_L, LV.D), i => DUREE_L[i][0], rangs)}
-    ${tableauL("Par type d'alerte", "", l, x => x[LV.G], i => ["Même ligne", "Ligne voisine", "Middle", "Grosse alerte", "Petite alerte"][i], rangs)}
-    ${tableauL("Par match", "", l, x => x[LV.M] + "|" + jourM(x), k => `${esc(k.split("|")[0].split(" - ").map(e => e.endsWith("Trail Blazers") ? "Blazers" : e.split(" ").pop()).join(" – "))} <span class="petit">${k.split("|")[1]}</span>`, (a, b) => b[1][0][LV.T] - a[1][0][LV.T])}
-    <h2>Toutes les alertes de ce bilan</h2><div class="large libre"><table><thead><tr><th></th><th>Cote</th><th>Site</th><th>TRJ</th><th>Résultat</th></tr></thead><tbody>${vus_.map(x => `<tr><td>${esc(x[LV.J])}, ${x[LV.L] === .5 && /double/i.test(x[LV.P]) ? esc(x[LV.P].toLowerCase()) : `${x[LV.S] === "moins" ? "moins" : "plus"} de ${String(x[LV.L]).replace(".", ",")} ${esc(x[LV.P].toLowerCase())}`} <span class="petit">${quand(x[LV.T])}</span></td><td>${virgule(x[LV.C])}</td><td>${SITES[x[LV.I]] || "?"}</td><td>${virgule(100 * x[LV.R], 1)} %</td><td class="${x[LV.E] === "G" ? "g" : "p"}">${x[LV.E] === "G" ? "gagné" : "perdu"}</td></tr>`).join("")}</tbody></table></div>
-    ${derniers.length > vus_.length ? `<p><button id="l-tout" class="bouton">Voir les ${derniers.length} paris</button></p>` : ""}`);
+function rentableH(l) {
+  const nba = !hCanal || hCanal.startsWith("nba-"), fini = l.filter(compte);
+  const duo = nba && hCanal ? tableauH("NBA : avant-match ou live", "Avec les mêmes filtres des deux côtés, quand ils existent pour les deux.", [...filtrerH("nba-avant", {dim: ["genre", "quart", "duree"]}), ...filtrerH("nba-live", {dim: ["genre", "quart", "duree"]})], x => x[CA], c => nomH(c), {lien: c => `#/historique/${c}/rentable`, ordre: (a, b) => a[0] < b[0] ? -1 : 1}) : "";
+  if (!fini.length) return `<p class="pas" style="padding-left:0">Aucun pari terminé avec ces choix.</p>${duo}`;
+  return `<p class="petit note">Une unité jouée sur chaque pari. Clique sur une ligne pour ne garder qu'elle et combiner les filtres. Les lignes grises ont moins de 30 paris : trop peu pour conclure.</p>
+    ${hCanal ? duo : tableauH("Canal", "", l, x => x[CA], c => `${signeH(c)}${esc(nomH(c))}`, {lien: c => `#/historique/${c}/rentable`})}${gains(l)}
+    ${Object.entries(DIMS).map(([k, D]) => tableauH(D.nom, D.note, l, D.cle, D.lib, {dim: k, rang: D.rang, min: k === "comp" || k === "genre" || k === "sens" ? 2 : 1})).join("")}`;
+}
+function peindreHisto() {
+  const f = $("#fronton"), base = `#/historique${hCanal ? "/" + hCanal : ""}`;
+  poser(f, `<h1>${signeH(hCanal)}${esc(nomH(hCanal))}</h1><div class="onglets"><a href="${base}" class="${hVue === "jours" ? "on" : ""}">Jour par jour</a><a href="${base}/rentable" class="${hVue === "rentable" ? "on" : ""}">Ce qui est rentable</a></div>`);
+  peindreCanauxH();
+  if (!bilan || !bilan.h) { poser($("#h-corps"), `<p class="pas">Chargement de l'historique…</p>`); return; }
+  peindreFiltresH();
+  if ($("#h-q").value !== hf.q) $("#h-q").value = hf.q;
+  const l = filtrerH(hCanal), cle = hCanal + hVue;
+  if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size && l.length) hOuverts.add(nuit(l[l.length - 1])); const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
+  if (!l.length) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
+  const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button></div>` : "";
+  poser($("#h-corps"), chiffresH(l) + ordre + (hVue === "jours" ? joursH(l) : rentableH(l)));
 }
 
 /* ------------------------------------------------------------------ etat, navigation */
@@ -784,11 +872,12 @@ function peindreEtat() {
 function peindre() {
   if (!fil) return;
   peindreEtat();
+  const histo = vue === "histo";
+  $("#z-fil").hidden = histo; $("#z-histo").hidden = !histo;
+  for (const [i, on] of [["#p-fil", !histo], ["#p-histo", histo]]) { $(i).classList.toggle("on", on); on ? $(i).setAttribute("aria-current", "page") : $(i).removeAttribute("aria-current"); }
+  if (histo) { document.title = "Historique des alertes"; peindreHisto(); return; }
   peindreCanaux();
   peindreFronton();
-  $("#z-fil").hidden = vue !== "fil"; $("#z-bilan").hidden = vue === "fil";
-  if (vue === "live") { peindreLive(); return; }
-  if (vue === "bilan") { peindreBilan(); return; }
   const n = fil.filter(f => dansCanal(f, canal) && !solide(f) && !f.gr).length;
   poser($("#t-doute"), `Avec les incertaines et les petites${n ? ` (${n})` : ""}`);
   poser($("#colonnes"), `<div class="l sites"><span></span>${COLONNES.map(i => `<span class="s">${icSite(i)}${SITES[i]}</span>`).join("")}<span class="f">valeur</span></div>`);
@@ -827,11 +916,19 @@ function aller() {
     } else { canal = ""; vue = "fil"; }
     history.replaceState(null, "", "#/" + canal);
   } else {
-    vue = p.includes("bilan") ? "bilan" : p.includes("live") ? "live" : "fil";
-    canal = vue === "live" ? "nba" : CANAUX.some(x => x[0] === p[0]) ? p[0] : "";
+    if (p.includes("bilan") || p[1] === "live") {        // anciennes adresses
+      history.replaceState(null, "", `#/historique${p[1] === "live" ? "/nba-live" : p.length > 1 ? "/" + (p[0] === "nba" ? "nba-avant" : p[0]) : ""}`);
+      return aller();
+    }
+    vue = p[0] === "historique" ? "histo" : "fil";
+    if (vue === "histo") {
+      const c = p[1] === "nba" ? "nba-avant" : H_CANAUX.some(x => x[0] === p[1]) ? p[1] : "";
+      hVue = p.includes("rentable") ? "rentable" : "jours";
+      if (c !== hCanal) { hCanal = c; hOuverts.clear(); hTous.clear(); hVu = ""; }
+    } else canal = CANAUX.some(x => x[0] === p[0]) ? p[0] : "";
   }
   if (canal !== avant || !tVu) { vuAvant = canal ? vus[canal] || vus[""] : vus[""]; tVu = Date.now(); if (!cible) plusLoin = 60; }
-  if (canal !== avant || vue !== avantVue) { if (innerWidth < 1000) scrollTo(0, 0); else $("#page").scrollTop = 0; }
+  if (canal !== avant || vue !== avantVue || vue === "histo") { if (innerWidth < 1000) scrollTo(0, 0); else $("#page").scrollTop = 0; }
   if (vue !== "fil") prochain.bilan = Math.min(prochain.bilan, bilan ? prochain.bilan : 0);
   peindre();
   const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"});
@@ -880,9 +977,28 @@ $("#f-valeur").addEventListener("change", e => { filtre.valeur = +e.target.value
 const douter = v => { filtre.doute = v; $("#f-doute").checked = v; memo.noter("err_doute", v); peindre(); };
 $("#f-doute").checked = filtre.doute;
 $("#f-doute").addEventListener("change", e => douter(e.target.checked));
-$("#z-bilan").addEventListener("change", e => { if (e.target.id === "f-periode") { periode = +e.target.value; peindreBilan(); } if (e.target.id === "f-doute2") douter(e.target.checked); });
-$("#z-bilan").addEventListener("change", e => { const k = {"l-sens": "sens", "l-site": "site", "l-jours": "jours", "l-genre": "genre"}[e.target.id]; if (k) { lv[k] = k === "sens" ? e.target.value : +e.target.value; memo.noter("err_live", lv); lvTout = false; peindreLive(); } });
-$("#z-bilan").addEventListener("click", e => { const q = e.target.closest("[data-quoi]"); if (q) { e.preventDefault(); Object.assign(lv, {quoi: q.dataset.quoi, site: -1, jours: q.dataset.quoi === "avant" ? -1 : 0}); memo.noter("err_live", lv); lvTout = false; peindreLive(); } if (e.target.id === "l-tout") { lvTout = true; peindreLive(); } });
+$("#h-q").addEventListener("input", e => { hf.q = e.target.value; peindreHisto(); });
+$("#z-histo").addEventListener("change", e => {
+  const i = e.target.id, v = e.target.value;
+  if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-envoi") hf.envoi = +v;
+  else if (i.startsWith("d-")) { const k = i.slice(2); if (v === "") delete hf.dim[k]; else hf.dim[k] = DIMS[k].rang || k === "face" ? +v : v; } else return;
+  noterH(); peindreHisto();
+});
+$("#z-histo").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.site !== undefined) { const i = +d.site; hf.sites = hf.sites.includes(i) ? hf.sites.filter(x => x !== i) : [...hf.sites, i]; }
+  else if (b.id === "h-raz") Object.assign(hf, structuredClone(VIDE));
+  else if (d.jour) { const n = +d.jour; hOuverts.has(n) ? hOuverts.delete(n) : hOuverts.add(n); }
+  else if (d.tous) hTous.add(+d.tous);
+  else if (d.plus) hPlus.add(d.plus);
+  else if (b.id === "h-plus") hJours += 60;
+  else if (d.ordre) { hf.ordre = d.ordre; noterH(); }
+  else if (d.dim === "site") hf.sites = hf.sites.length === 1 && hf.sites[0] === +d.v ? [] : [+d.v];
+  else if (d.dim) { const v = DIMS[d.dim].rang || d.dim === "face" ? +d.v : d.v; if (hf.dim[d.dim] === v) delete hf.dim[d.dim]; else hf.dim[d.dim] = v; }
+  peindreHisto();
+});
 addEventListener("hashchange", aller);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && fil) { tVu = Date.now(); tourner(); } });
 function entrer(r) {
