@@ -272,7 +272,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
   .plus { padding:4px 12px 18px; gap:14px; }
   .noms li { grid-template-columns:96px 46px minmax(0,1fr) auto; }
   #z-histo { padding:0 12px 30px; }
-  #z-histo .filtres { margin:0 -12px; padding:0 12px 8px; } #z-histo .filtres select { max-width:none; }
+  #z-histo .filtres { margin:0 -12px; padding:0 12px 8px; } #z-histo .filtres select { max-width:50vw; }
   .boutons { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -12px; padding:0 12px 12px; } .boutons button { flex:none; }
   .chiffres { grid-template-columns:repeat(3,minmax(0,1fr)); } .chiffres small { min-height:0; }
   .jt { display:none; } .jours { border-top:1px solid var(--trait); }
@@ -705,9 +705,9 @@ function peindreFronton() {
 }
 
 /* ------------------------------------------------------------------ historique : ce qui a ete propose, canal par canal, et ce qui est passe. Ligne : voir historique.py */
-const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21;
+const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21, OK = 22;
 const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA live", "NBA"], ...CANAUX.slice(1)];
-const REGLES = 1798110000;                           // 24/12 a midi : les alertes NBA d'avant suivaient d'autres regles
+const REGLES = 1798342380;                           // 27/12 4 h 33 : depuis, toutes les alertes NBA suivent exactement les regles d'aujourd'hui
 const PMU = SITES.indexOf("PMU");
 const somme = l => l.reduce((a, b) => a + b, 0), virgule = (x, d = 2) => x.toFixed(d).replace(".", ",").replace("-", "−");
 const unites = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2).replace(".", ","), teinte = x => Math.abs(x) < 5e-3 ? "" : x > 0 ? "g" : "p";
@@ -732,13 +732,15 @@ const DIMS = {
   quart: {nom: "Moment du match", tous: "Tout le match", cle: x => x[CA] === "nba-live" ? x[QT] : null, lib: i => i ? `${i}${i > 1 ? "e" : "er"} quart-temps` : "Mi-temps ou avant", rang: 1},
   duree: {nom: "Durée de l'alerte", tous: "Toutes les durées", cle: tranche("duree", DU), lib: i => TRANCHES.duree[i][0], rang: 1},
   comp: {nom: "Compétition", tous: "Toutes les compétitions", cle: x => x[CP] || null, lib: k => esc(k)}};
-const PERIODES = [["0", "Depuis le début"], ["r", "Depuis le 24 décembre (règles actuelles)"], ["1", "Dernier jour"], ["7", "7 derniers jours"], ["30", "30 derniers jours"]];
+const PERIODES = [["0", "Depuis le début"], ["r", "Depuis le 27 décembre (vraies alertes, sans rejouer)"], ["1", "Dernier jour"], ["7", "7 derniers jours"], ["30", "30 derniers jours"]];
+const LOTS = [["r", "Règles actuelles"], ["s", "Règles actuelles, avec les silencieuses"], ["t", "Envoyées à l'époque"], ["d", "Tout ce qui a été détecté"]];
+const dansLot = x => hf.lot === "r" ? x[OK] === 1 : hf.lot === "s" ? x[OK] > 0 : hf.lot === "t" ? x[EN] === 1 : true;
 const ETATS = [["", "Tous les résultats"], ["g", "Passés"], ["p", "Perdus"], ["a", "En attente"]];
 const VIDE = {res: "", sites: [], q: "", jour: null, dim: {}};
-let hf = Object.assign({per: "0", envoi: 1, ordre: "h"}, memo.lire("err_histo", {}), structuredClone(VIDE)), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hJours = 30, hVu = "";
-const noterH = () => memo.noter("err_histo", {per: hf.per, envoi: hf.envoi, ordre: hf.ordre});
+let hf = Object.assign({per: "0", lot: "r", ordre: "h"}, memo.lire("err_histo2", {}), structuredClone(VIDE)), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hJours = 30, hVu = "";
+const noterH = () => memo.noter("err_histo2", {per: hf.per, lot: hf.lot, ordre: hf.ordre});
 const nomH = c => c ? (H_CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les canaux", signeH = c => c ? signeCanal(c.startsWith("nba-") ? "nba" : c) : signeCanal("");
-const nuit = x => x[JR] ??= paris(x[T] - 8 * 3600).n, JR = 22;      // la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
+const nuit = x => x[JR] ??= paris(x[T] - 8 * 3600).n, JR = 23;      // la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
 const etatH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE] === "P/2" ? "p" : x[RE] ? "r" : x[ST] < maintenant() - 86400 ? "s" : "a";      // r : rembourse ou joueur absent ; s : resultat introuvable
 const compte = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
 function mesureH(l) {
@@ -749,7 +751,7 @@ function mesureH(l) {
 }
 function filtrerH(c, sans = {}) {                    // sans : filtres laisses de cote (tableaux de comparaison, colonne de gauche)
   const q = plat(hf.q).split(/\s+/).filter(Boolean), auj = paris(maintenant() - 8 * 3600).n, d = Object.entries(hf.dim).filter(([k]) => !(sans.dim || []).includes(k));
-  return bilan.h.filter(x => (!c || x[CA] === c) && (!hf.envoi || x[EN]) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
+  return bilan.h.filter(x => (!c || x[CA] === c) && (sans.lot || dansLot(x)) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
     && (sans.tout || (sans.jour || hf.jour === null || nuit(x) === hf.jour) && (sans.res || !hf.res || etatH(x) === hf.res) && (sans.site || !hf.sites.length || hf.sites.includes(x[SI]))
       && d.every(([k, v]) => DIMS[k].cle(x) === v) && q.every(m => plat(`${x[MA]} ${x[PA]} ${x[MT]} ${x[CP]} ${SITES[x[SI]]}`).includes(m))));
 }
@@ -785,7 +787,7 @@ function peindreCanauxH() {
   }).join(""));
 }
 function peindreFiltresH() {
-  const l = bilan.h.filter(x => (!hCanal || x[CA] === hCanal) && (!hf.envoi || x[EN])), opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${n}</option>`).join("");
+  const l = bilan.h.filter(x => (!hCanal || x[CA] === hCanal) && dansLot(x)), opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${n}</option>`).join("");
   const sel = (id, L, v, nom) => `<select id="${id}" aria-label="${nom}"${v !== "" && v !== null && v !== undefined && L.length && String(v) !== String(L[0][0]) ? ' class="mis"' : ""}>${opt(L, v)}</select>`;
   const listes = Object.entries(DIMS).filter(([k]) => k !== "site").map(([k, D]) => {
     const n = new Map(); for (const x of l) { const v = D.cle(x); if (v !== null) n.set(v, (n.get(v) || 0) + 1); }
@@ -794,11 +796,11 @@ function peindreFiltresH() {
     if (k in hf.dim && !n.has(hf.dim[k])) delete hf.dim[k];
     return sel("d-" + k, [["", D.tous], ...L], hf.dim[k] ?? "", D.nom);
   }).join("");
-  const sites = [...new Set(l.map(x => x[SI]))].filter(i => i >= 0).sort((a, b) => a - b), nba = !hCanal || hCanal === "nba-avant";
+  const sites = [...new Set(l.map(x => x[SI]))].filter(i => i >= 0).sort((a, b) => a - b), nba = !hCanal || hCanal.startsWith("nba-");
   if (!nba && hf.per === "r") hf.per = "0";
   hf.sites = hf.sites.filter(i => sites.includes(i));
   const actifs = hf.q || hf.res || hf.sites.length || hf.jour !== null || Object.keys(hf.dim).length;
-  poser($("#h-sel"), `${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${listes}${sel("h-envoi", [[1, "Envoyées sur Telegram"], [0, "Tout ce qui a été détecté"]], hf.envoi, "Alertes")}`);
+  poser($("#h-sel"), `${sel("h-lot", LOTS, hf.lot, "Alertes")}${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${listes}`);
   poser($("#h-sites"), sites.length < 2 ? "" : sites.map(i => `<button data-site="${i}" aria-pressed="${hf.sites.includes(i)}">${ic(DOMAINES[i])}${SITES[i]}</button>`).join("") + (actifs ? `<button id="h-raz">Effacer les filtres</button>` : ""));
 }
 function chiffresH(l) {
@@ -812,7 +814,7 @@ function ligneH(x) {
   const e = etatH(x), r = RES[x[RE]] || (e === "a" ? ["En attente", "att"] : ["Sans résultat", ""]), mid2 = x[GE] === 2, nba = x[CP] === "NBA" && x[PA].match(/ (plus|moins) de /);
   const quoi = mid2 && (x[RE] === "G/2" || x[RE] === "P/2") ? ["Un seul passé", teinte(x[GA] || 0)] : r, qt = x[CA] === "nba-live" ? DIMS.quart.lib(x[QT]) : "";
   const pari = nba && !mid2 ? `<b>${esc(x[PA])}</b> ${esc(x[MT].toLowerCase())}` : x[PA] === x[MT] ? `<b>${esc(x[PA])}</b>` : /double/i.test(x[MT]) && x[SE] ? `<b>${esc(x[PA])}</b>, ${esc(x[MT].toLowerCase())}${x[SE] === "moins" ? " : non" : ""}` : `${esc(x[MT])}\u00a0: <b>${esc(x[PA])}</b>`;
-  const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", !x[EN] ? "pas envoyée" : ""].filter(Boolean).join(", ");
+  const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", hf.lot === "d" && !x[EN] ? "pas envoyée à l'époque" : ""].filter(Boolean).join(", ");
   const suite = x[ID] && fil && fil.some(f => f.id === x[ID]) ? ` <a href="#/e/${encodeURIComponent(x[ID])}">détail</a>` : "";
   return `<div class="al"><span class="h">${heure(x[T])}${hCanal ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${suite}</small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="r"><b class="${quoi[1]}">${quoi[0]}</b><small>${[compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>`;
 }
@@ -859,8 +861,10 @@ function peindreHisto() {
   const l = filtrerH(hCanal), cle = hCanal + hVue;
   if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size && l.length) hOuverts.add(nuit(l[l.length - 1])); const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
   if (!l.length) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
+  const vieux = hf.lot === "r" || hf.lot === "s" ? filtrerH(hCanal, {lot: 1}).filter(x => x[EN] && !dansLot(x)).length : 0;
+  const lot = hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
   const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button></div>` : "";
-  poser($("#h-corps"), chiffresH(l) + ordre + (hVue === "jours" ? joursH(l) : rentableH(l)));
+  poser($("#h-corps"), chiffresH(l) + lot + ordre + (hVue === "jours" ? joursH(l) : rentableH(l)));
 }
 
 /* ------------------------------------------------------------------ etat, navigation */
@@ -980,7 +984,7 @@ $("#f-doute").addEventListener("change", e => douter(e.target.checked));
 $("#h-q").addEventListener("input", e => { hf.q = e.target.value; peindreHisto(); });
 $("#z-histo").addEventListener("change", e => {
   const i = e.target.id, v = e.target.value;
-  if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-envoi") hf.envoi = +v;
+  if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v;
   else if (i.startsWith("d-")) { const k = i.slice(2); if (v === "") delete hf.dim[k]; else hf.dim[k] = DIMS[k].rang || k === "face" ? +v : v; } else return;
   noterH(); peindreHisto();
 });
