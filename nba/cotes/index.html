@@ -496,6 +496,7 @@ const Direct = {
   ecarts() { return this.prendre("ecarts"); },
   erreurs(v) { return this.prendre("erreurs" + (v ? "?v=" + v : "")); },
   bilan() { return this.prendre("bilan"); },
+  details(j) { return this.prendre("details?j=" + j); },
   match(id, v, us) { return this.prendre(`match?k=${id}${v ? "&v=" + v : ""}${us ? "&us=1" : ""}`); },
   autres(id, v) { return this.prendre(`autres?k=${id}${v ? "&v=" + v : ""}`); },
   rythme: {liste: 10, match: 2.5, autres: 6, ecarts: 8}
@@ -536,6 +537,7 @@ const EnLigne = {
   async ecarts() { await this.version(); return this.prendre("ecarts"); },
   async erreurs() { await this.version(); return this.prendre("erreurs"); },
   async bilan() { await this.version(); return this.prendre("bilan"); },
+  async details(j) { await this.version(); return this.prendre("d-" + j); },
   async autres(id) { await this.version(); return this.prendre("x-" + id); },
   async match(id, v, us) {                           // les books americains sont dans un fichier a part, pris seulement si l'option est allumee
     await this.version();
