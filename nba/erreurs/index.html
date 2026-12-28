@@ -510,7 +510,7 @@ $("#porte form").onsubmit = async e => {
 
 SITES.push("bet365", "PokerStars", "Pinnacle", "FanDuel", "Kalshi", "DraftKings", "Novig", "Polymarket");      // meme ordre que suivi.SITES
 DOMAINES.push("bet365.com", "pokerstars.fr", "pinnacle.com", "fanduel.com", "kalshi.com", "draftkings.com", "novig.us", "polymarket.com");
-const CANAUX = [["nba", "NBA", "NBA"], ["football", "Football", "Football"], ["basket", "Basket hors NBA", "Basket"], ["hockey", "Hockey", "Hockey"], ["rugby", "Rugby", "Rugby"], ["nfl", "Foot US", "Foot US"], ["tennis", "Tennis", "Tennis"],
+const CANAUX = [["nba", "NBA", "NBA"], ["super", "Grosses alertes tous sports", ""], ["football", "Football", "Football"], ["basket", "Basket hors NBA", "Basket"], ["hockey", "Hockey", "Hockey"], ["rugby", "Rugby", "Rugby"], ["nfl", "Foot US", "Foot US"], ["tennis", "Tennis", "Tennis"],
   ["volley", "Volley", "Volley"], ["handball", "Handball", "Handball"], ["combat", "Boxe et MMA", "Boxe"], ["hiver", "Sports d'hiver", "Biathlon"], ["autres", "Autres sports", ""]];
 const COLONNES = [...new Set([...memo.lire("sites", []), 0, 1, 2, 3, 4, 5])].filter(i => i >= 0 && i < 6);      // meme ordre que dans le comparateur
 let lec = [], fil = null, vives = {}, version = null, releve = 0, suivis = 0, bilan = null, panne = "", canal = "", vue = "fil", cible = "";
@@ -525,11 +525,11 @@ const vueA = f => cours(f) && f.re || f.t;           // reperee, ou revenue apre
 const mid = f => f.ty === "mid";                     // deux paris chez deux sites : i et k pour « plus », i2 et k2 pour « moins »
 const chez = (f, i) => i === f.i || i === f.i2;
 const force = f => f.ty === "trj" || mid(f) && f.v === undefined ? (f.trj || 1) - 1 : (vives[f.id] && vives[f.id].v) ?? f.v ?? 0;
-const dansCanal = (f, c) => !c || f.c === c;
+const dansCanal = (f, c) => !c || (c === "super" ? !!f.su : f.c === c);
 const libelle = f => `${f.mt}${f.mu ? ` (${f.mu})` : ""}`;
 const rencontre = f => f.dom && f.ext ? `${f.dom} – ${f.ext}` : f.ev || f.comp;
 const nomCanal = c => c ? (CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les sports";
-const signeCanal = c => c ? signe((CANAUX.find(x => x[0] === c) || ["", "", ""])[2]) || '<i class="em" aria-hidden="true">🏆</i>' : '<i class="em" aria-hidden="true">🎯</i>';
+const signeCanal = c => c === "super" ? '<i class="em" aria-hidden="true">🚨</i>' : c ? signe((CANAUX.find(x => x[0] === c) || ["", "", ""])[2]) || '<i class="em" aria-hidden="true">🏆</i>' : '<i class="em" aria-hidden="true">🎯</i>';
 function grouper(l) {                                // plusieurs marches faux en meme temps chez le meme site, pour le meme match : une seule ligne
   const g = new Map();
   for (const f of l) { const k = f.gr || f.id; g.has(k) ? g.get(k).push(f) : g.set(k, [f]); }
@@ -556,7 +556,7 @@ function jourPasse(t) {
 }
 
 /* ------------------------------------------------------------------ canaux */
-function nonLues(c) { return fil.filter(f => solide(f) && !f.gr && dansCanal(f, c) && f.t > (vus[f.c] || vus[""])).length; }
+function nonLues(c) { return fil.filter(f => solide(f) && !f.gr && dansCanal(f, c) && f.t > (vus[c || f.c] || vus[""])).length; }
 function peindreCanaux() {
   const plein = [], vides = [];
   for (const [c] of [[""], ...CANAUX]) {
@@ -583,7 +583,7 @@ function ligneErreur({f, lies}) {
   const titre = f.ty === "trj" || mid(f) && f.v === undefined ? `TRJ ${pct(f.trj)}` : v ? signePct(v) : "";
   const bas = c ? (vives[f.id] || f.ve ? `depuis ${age(maintenant() - vueA(f))}` : "à revérifier") : f.du || f.live ? `tenue ${duree(f.du || 0)}` : f.st <= maintenant() && !r ? "match commencé" : "";
   const face = f.ty === "trj" && f.fa ? `<span class="m">En face : ${f.fa.map(([l, i, o]) => `${esc(l)} à ${cote(o)} chez ${SITES[i] || "un autre site"}`).join(", ")}</span>` : mid(f) ? `<span class="m">S'il finit ${f.z}, les deux paris passent</span>` : "";
-  return `<span class="h${f.t > vuAvant && solide(f) ? " neuve" : ""}">${heure(vueA(f))}${canal && canal !== "autres" ? logoComp({...f, sport: f.s}) : signe(f.c === "nba" ? "NBA" : f.s)}</span>
+  return `<span class="h${f.t > vuAvant && solide(f) ? " neuve" : ""}">${heure(vueA(f))}${canal && canal !== "autres" && canal !== "super" ? logoComp({...f, sport: f.s}) : signe(f.c === "nba" ? "NBA" : f.s)}</span>
     <span class="e"><span class="q">${f.i > 5 ? `<mark>${SITES[f.i]} ${cote(f.k)}</mark> ` : ""}${esc(libelle(f))}\u00a0: <b>${esc(f.p)}</b>${mid(f) ? "<i>middle</i>" : ""}${f.n ? `<i>${f.n === 1 ? "un seul avis" : f.n === 3 ? "petite" : "écartée"}</i>` : ""}${f.live ? "<i>en direct</i>" : ""}${f.fo ? `<i>vue ${f.fo} fois</i>` : ""}${lies.length ? `<i>+ ${lies.length} pari${lies.length > 1 ? "s" : ""} lié${lies.length > 1 ? "s" : ""}</i>` : ""}</span>
     <span class="m">${ic(b0)}${f.dom && f.ext ? `${esc(f.dom)} – ${ic(b1)}${esc(f.ext)}` : esc(rencontre(f))}, ${f.live ? esc([f.sl && f.sl.join(" - "), f.ho].filter(Boolean).join(", ")) || "pendant le match" : f.lt ? "long terme" : quand(f.st)}</span>${face}</span>
     <span class="cotes">${cellules(f)}</span>
@@ -722,7 +722,8 @@ function peindreFronton() {
 }
 
 /* ------------------------------------------------------------------ historique : ce qui a ete propose, canal par canal, et ce qui est passe. Ligne : voir historique.py */
-const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21, OK = 22, TS = 23, EST = 24;
+const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21, OK = 22, TS = 23, EST = 24, SU = 25;
+const dansH = (x, c) => !c || (c === "super" ? x[SU] === 1 : x[CA] === c);
 const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA live", "NBA"], ...CANAUX.slice(1)];
 const REGLES = 1798342380;                           // 27/12 4 h 33 : depuis, toutes les alertes NBA suivent exactement les regles d'aujourd'hui
 const PMU = SITES.indexOf("PMU");
@@ -772,7 +773,7 @@ const moitieH = l => { const t = l.map(x => x[TS]).filter(x => x !== null && x !
 const dure = s => s === null ? "–" : tenue(s >= 600 ? Math.round(s / 60) * 60 : s);
 function filtrerH(c, sans = {}) {                    // sans : filtres laisses de cote (tableaux de comparaison, colonne de gauche)
   const q = plat(hf.q).split(/\s+/).filter(Boolean), auj = paris(maintenant() - 8 * 3600).n, d = Object.entries(hf.dim).filter(([k]) => !(sans.dim || []).includes(k));
-  return bilan.h.filter(x => (!c || x[CA] === c) && (sans.lot || dansLot(x)) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
+  return bilan.h.filter(x => dansH(x, c) && (sans.lot || dansLot(x)) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
     && (sans.tout || (sans.jour || hf.jour === null || nuit(x) === hf.jour) && (sans.res || !hf.res || etatH(x) === hf.res) && (sans.site || !hf.sites.length || hf.sites.includes(x[SI])) && (!hf.min || x[TS] !== null && x[TS] >= hf.min)
       && d.every(([k, v]) => DIMS[k].cle(x) === v) && q.every(m => plat(`${x[MA]} ${x[PA]} ${x[MT]} ${x[CP]} ${SITES[x[SI]]}`).includes(m))));
 }
@@ -808,7 +809,7 @@ function peindreCanauxH() {
   }).join(""));
 }
 function peindreFiltresH() {
-  const l = bilan.h.filter(x => (!hCanal || x[CA] === hCanal) && dansLot(x)), opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${n}</option>`).join("");
+  const l = bilan.h.filter(x => dansH(x, hCanal) && dansLot(x)), opt = (L, v) => L.map(([k, n]) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${n}</option>`).join("");
   const sel = (id, L, v, nom) => `<select id="${id}" aria-label="${nom}"${v !== "" && v !== null && v !== undefined && L.length && String(v) !== String(L[0][0]) ? ' class="mis"' : ""}>${opt(L, v)}</select>`;
   const listes = Object.entries(DIMS).filter(([k]) => k !== "site").map(([k, D]) => {
     const n = new Map(); for (const x of l) { const v = D.cle(x); if (v !== null) n.set(v, (n.get(v) || 0) + 1); }
@@ -887,7 +888,7 @@ function ligneH(x) {
   const pari = nba && !mid2 ? `<b>${esc(x[PA])}</b> ${esc(x[MT].toLowerCase())}` : x[PA] === x[MT] ? `<b>${esc(x[PA])}</b>` : /double/i.test(x[MT]) && x[SE] ? `<b>${esc(x[PA])}</b>, ${esc(x[MT].toLowerCase())}${x[SE] === "moins" ? " : non" : ""}` : `${esc(x[MT])}\u00a0: <b>${esc(x[PA])}</b>`;
   const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", hf.lot === "d" && !x[EN] ? "pas envoyée à l'époque" : ""].filter(Boolean).join(", ");
   const k = cleH(x), o = hDetails.has(k);
-  return `<div class="al${o ? " on" : ""}" role="button" tabindex="0" aria-expanded="${o}" data-al="${esc(k)}"><span class="h">${heure(x[T])}${hCanal ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${notes ? ", " : ""}<u>${o ? "fermer" : "voir l'alerte"}</u></small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="s">${x[TS] === null || x[TS] === undefined ? "" : `<b>${x[EST] ? "≈ " : ""}${tenue(x[TS])}</b><small>prenable</small>`}</span><span class="r"><b class="${quoi[1]}">${quoi[0]}</b><small>${[compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>${o ? detailH(x, k) : ""}`;
+  return `<div class="al${o ? " on" : ""}" role="button" tabindex="0" aria-expanded="${o}" data-al="${esc(k)}"><span class="h">${heure(x[T])}${hCanal && hCanal !== "super" ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${notes ? ", " : ""}<u>${o ? "fermer" : "voir l'alerte"}</u></small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="s">${x[TS] === null || x[TS] === undefined ? "" : `<b>${x[EST] ? "≈ " : ""}${tenue(x[TS])}</b><small>prenable</small>`}</span><span class="r"><b class="${quoi[1]}">${quoi[0]}</b><small>${[compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>${o ? detailH(x, k) : ""}`;
 }
 const nombresH = (m, l) => `${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span><span class="n d" data-n="prenable">${dure(moitieH(l))}</span><span class="n u ${teinte(m.u)}">${m.n ? unites(m.u) : "–"}</span>`;
 let logosM = new Map(), logosDe = null;
@@ -946,7 +947,7 @@ function rentableH(l) {
   const duo = nba && hCanal ? tableauH("NBA : avant-match ou live", "Avec les mêmes filtres des deux côtés, quand ils existent pour les deux.", [...filtrerH("nba-avant", {dim: ["genre", "quart", "duree"]}), ...filtrerH("nba-live", {dim: ["genre", "quart", "duree"]})], x => x[CA], c => nomH(c), {lien: c => `#/historique/${c}/rentable`, ordre: (a, b) => a[0] < b[0] ? -1 : 1}) : "";
   if (!fini.length) return `<p class="pas" style="padding-left:0">Aucun pari terminé avec ces choix.</p>${duo}`;
   return `<p class="petit note">Une unité jouée sur chaque pari. Clique sur une ligne pour ne garder qu'elle et combiner les filtres. Les lignes grises ont moins de 30 paris : trop peu pour conclure.</p>
-    ${hCanal ? duo : tableauH("Canal", "", l, x => x[CA], c => `${signeH(c)}${esc(nomH(c))}`, {lien: c => `#/historique/${c}/rentable`})}${gains(l)}
+    ${hCanal && hCanal !== "super" ? duo : tableauH("Canal", "", l, x => x[CA], c => `${signeH(c)}${esc(nomH(c))}`, {lien: c => `#/historique/${c}/rentable`})}${gains(l)}
     ${tableauH("Temps prenable", "Combien de temps le TRJ est resté à 102 % ou plus, même si les cotes montaient et descendaient.", l, tranche("prise", TS), i => TRANCHES.prise[i][0], {rang: 1})}
     ${Object.entries(DIMS).map(([k, D]) => tableauH(D.nom, D.note, l, D.cle, D.lib, {dim: k, rang: D.rang, min: k === "comp" || k === "genre" || k === "sens" ? 2 : 1})).join("")}`;
 }
@@ -994,7 +995,7 @@ function peindre() {
   document.title = (t ? `(${t}) ` : "") + "Erreurs de cote";
 }
 function peindreLecture() {                          // un site mal lu se voit ici : matchs lus sur matchs proposes, et age habituel des cotes
-  const l = lec.filter(x => !canal || x[0] === canal), us = [8, 9, 10].map(i => SITES.indexOf(["Pinnacle", "Kalshi", "FanDuel"][i - 8]));
+  const l = lec.filter(x => !canal || (canal === "super" ? x[0] !== "nba" : x[0] === canal)), us = [8, 9, 10].map(i => SITES.indexOf(["Pinnacle", "Kalshi", "FanDuel"][i - 8]));
   $("#lecture").hidden = !l.length;
   if (!l.length) return;
   const cas = ([n, lus, a]) => n ? `<td class="${lus < .75 * n || a > 3600 ? "mal" : ""}">${lus < n ? `${lus} sur ${n}` : n}<small>${lus ? a < 60 ? "en direct" : duree(a) : "pas encore lu"}</small></td>` : "<td>–</td>";
