@@ -696,7 +696,7 @@ const remarque = t => { const x = FR.find(([m]) => m.test(t)); return x ? x[1] :
 const auxPoints = g => g[1].some(x => x[8] !== null && x[8] !== undefined) && X !== "NBA";
 function tableRangs(g, moi, large) {                 // un groupe ou une conference ; moi : les lignes a faire ressortir
   const P = auxPoints(g), moy = X === "NBA" || X === "Basket", nul = g[1].some(x => x[4]), diff = g[1].some(x => x[6] !== null), l = large ? g[1] : g[1].filter(x => moi.includes(x));
-  return `<div class="bord rangs"><table><thead><tr><th></th><th>${esc(g[0] && !/^20\d\d/.test(g[0]) ? CONF[g[0]] || g[0] : "")}</th><th title="Matchs joués">J</th><th title="Victoires">G</th>${nul ? `<th title="${X === "Hockey" ? "Défaites en prolongation" : "Nuls"}">${X === "Hockey" ? "DP" : "N"}</th>` : ""}<th title="Défaites">P</th>${diff ? `<th title="${moy ? "Différence par match" : "Différence"}">Diff.</th>` : ""}<th>${P ? "Pts" : "%"}</th></tr></thead><tbody>${l.map((x, k) => { const e = cleRang(x), d = diff ? (x[6] - x[7]) / (moy ? x[2] || 1 : 1) : 0, s = l[k + 1];
+  return `<div class="bord rangs"><table><thead><tr><th></th><th>${esc(CONF[g[0]] || (/^(?:Groupe|Pool) |Conference|Division/.test(g[0]) ? g[0].replace(/^Pool /, "Poule ") : ""))}</th><th title="Matchs joués">J</th><th title="Victoires">G</th>${nul ? `<th title="${X === "Hockey" ? "Défaites en prolongation" : "Nuls"}">${X === "Hockey" ? "DP" : "N"}</th>` : ""}<th title="Défaites">P</th>${diff ? `<th title="${moy ? "Différence par match" : "Différence"}">Diff.</th>` : ""}<th>${P ? "Pts" : "%"}</th></tr></thead><tbody>${l.map((x, k) => { const e = cleRang(x), d = diff ? (x[6] - x[7]) / (moy ? x[2] || 1 : 1) : 0, s = l[k + 1];
     return `<tr class="${moi.includes(x) && large ? "moi" : ""} ${large && s && x[10] !== s[10] ? "fin" : ""}"><td>${x[9] || k + 1}</td><td>${e ? aEquipe(e) : esc(x[1])}</td><td>${n1(x[2])}</td><td>${n1(x[3] || 0)}</td>${nul ? `<td>${n1(x[4] || 0)}</td>` : ""}<td>${n1(x[5] || 0)}</td>${diff ? `<td>${d > 0 ? "+" : ""}${n1(d, moy ? 1 : 0)}</td>` : ""}<td><b>${P ? n1(x[8] || 0) : x[2] ? n1(100 * (x[3] || 0) / x[2], 0) : "–"}</b></td></tr>`; }).join("")}</tbody></table></div>`;
 }
 const CONF = {"Eastern Conference": "Conférence Est", "Western Conference": "Conférence Ouest", "American Football Conference": "AFC", "National Football Conference": "NFC", "League Phase": "Phase de ligue"};
@@ -809,9 +809,9 @@ async function aller() {
   if (P && cfg(X).avant && !AV[X] && !demandes[X + "-"]) demandes[X + "-"] = prendre(cfg(X).avant).then(d => { AV[x] = preparer(d, x); if (P && X === x) { ajouterAvant(); peindreFiche(); } }).catch(() => {});
 }
 
-let tSoir = 0;
-async function soir() {                              // matchs a venir, absents, compositions : relus quand ils ont plus de 4 min
-  if (Date.now() - tSoir < 240000) return false;
+let tSoir = 0, pSoir = null;
+const soir = () => Date.now() - tSoir < 240000 ? Promise.resolve(pSoir).then(() => false) : pSoir = lireSoir();      // un lien ouvert pendant le chargement attend la meme lecture
+async function lireSoir() {                              // matchs a venir, absents, compositions : relus quand ils ont plus de 4 min
   tSoir = Date.now();
   let v = "";
   if (SOURCE) try { const r = await fetch(`https://api.github.com/repos/${SOURCE.depot}/commits/${SOURCE.branche}`, {headers: {Accept: "application/vnd.github.sha"}, cache: "no-store"}); if (r.ok) v = (await r.text()).trim(); } catch (e) {}
