@@ -56,7 +56,7 @@ a { color:inherit; }
 @media (max-width:640px) {
   .tete > div { padding:0 12px; gap:9px; height:46px; }
   .tete .outils > * { padding:8px 6px; }
-  .pages { font-size:16.5px; gap:12px; }
+  .pages { font-size:15.5px; gap:13px; min-width:0; overflow-x:auto; scrollbar-width:none; } .pages::-webkit-scrollbar { display:none; }
   .court { display:none; }
 }
 
@@ -187,7 +187,7 @@ tr.lien { cursor:pointer; } tr.lien:hover { background:var(--bande); }
 <body>
 <header class="tete">
   <div>
-    <nav class="pages" aria-label="Pages"><a href="../erreurs/">Erreurs</a><a href="../cotes/">Comparateur</a><a href="../">NBA</a><a href="#/" class="on" aria-current="page">Stats</a></nav>
+    <nav class="pages" aria-label="Pages"><a href="../erreurs/">En cours</a><a href="../erreurs/#/historique">Historique</a><a href="../cotes/">Comparateur</a><a href="../">NBA</a><a href="#/" class="on" aria-current="page">Stats</a></nav>
     <span class="etat" id="etat">Chargement…</span>
     <span class="outils"><button id="b-theme" aria-label="Changer entre clair et sombre">Sombre</button></span>
   </div>
