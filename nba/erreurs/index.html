@@ -213,13 +213,20 @@ a { color:inherit; }
 .jr .n { text-align:right; font-size:15px; font-feature-settings:"tnum"; } .jr .n.u { font-weight:700; }
 .part { display:flex; gap:2px; height:9px; } .part i { border-radius:2px; background:var(--trait); min-width:2px; } .part i.g { background:var(--vert); } .part i.p { background:var(--rouge); }
 .als { padding:0 0 12px; }
+.semaine { display:flex; gap:6px; overflow-x:auto; scrollbar-width:thin; padding:2px 2px 12px; }
+.semaine > * { flex:none; display:block; padding:6px 11px; border:1px solid var(--trait); border-radius:4px; font-size:14px; min-width:74px; }
+.semaine b { display:block; font-weight:620; white-space:nowrap; } .semaine small { display:block; font-size:12.5px; color:var(--gris); font-feature-settings:"tnum"; }
+.semaine button:hover { background:var(--bande); } .semaine [aria-pressed=true] { border-color:var(--encre); box-shadow:inset 0 0 0 1px var(--encre); } .semaine [aria-pressed=true] b { font-weight:720; }
+.semaine input { font-size:12.5px; border:0; padding:0; background:none; color:var(--gris); height:17px; width:104px; } :root[data-theme="sombre"] .semaine input { color-scheme:dark; }
+.ms { padding:0 0 14px 18px; } .ms .jr:last-of-type { border-bottom:0; }
+.mr .nm { font-weight:600; line-height:1.4; } .mr .nm .ic { --t:20px; margin:-3px 6px 0 0; } .mr .nm small { display:block; font-weight:400; font-size:12.5px; color:var(--gris); }
+.mr > button { grid-template-columns:minmax(192px,1.4fr) minmax(70px,1fr) repeat(4,74px) 84px; }
 .al { display:grid; grid-template-columns:46px minmax(0,1fr) 108px 82px 124px; gap:0 12px; align-items:center; padding:8px 10px; border-top:1px solid var(--trait); }
 .al .h { align-self:start; font-size:13.5px; font-variation-settings:var(--serre); font-feature-settings:"tnum"; padding-top:2px; } .al .h .ic, .al .h .em { display:block; --t:19px; margin-top:4px; }
 .al .q { display:block; line-height:1.3; overflow-wrap:anywhere; } .al .q b { font-weight:680; }
 .al small { display:block; font-size:12.5px; color:var(--gris); margin-top:2px; line-height:1.35; }
 .al .k { display:grid; grid-template-columns:auto 1fr; gap:0 8px; align-items:center; } .al .k .ic { --t:22px; grid-row:1 / 3; } .al .k b, .al .t b { font-weight:680; font-feature-settings:"tnum"; } .al .k small, .al .t small { margin:0; }
 .al .t, .al .r { text-align:right; } .al .t b { font-weight:500; } .al .r b { font-weight:700; }
-.mt { display:flex; justify-content:space-between; gap:12px; padding:14px 10px 6px; font-weight:680; border-top:1px solid var(--trait); } .mt .petit { font-weight:400; white-space:nowrap; }
 .suite { display:block; padding:12px 10px; font-weight:620; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
 .rent td button, .rent td a { font-weight:560; text-decoration:underline; text-decoration-color:var(--trait); text-underline-offset:4px; } .rent td button:hover, .rent td a:hover { text-decoration-color:currentColor; } .rent [aria-pressed=true] { font-weight:720; }
 .rent .peu td, #z-histo .rent .peu td.g, #z-histo .rent .peu td.p { color:var(--gris); font-weight:450; }
@@ -281,7 +288,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
   .jr .n:not(.u) { font-size:12.5px; text-align:left; white-space:nowrap; } .jr .n:not(.u)::after { content:" " attr(data-n); color:var(--gris); }
   .al { grid-template-columns:40px minmax(0,1fr) auto; gap:6px 8px; padding:10px 0; } .al .h { grid-row:1 / 3; }
   .al .r { grid-area:1 / 3; align-self:start; max-width:112px; } .al .k { grid-area:2 / 2; display:flex; gap:6px; } .al .t { grid-area:2 / 3; display:flex; gap:5px; align-items:baseline; }
-  .mt { padding:14px 0 6px; } .suite { padding-left:0; }
+  .ms { padding-left:10px; } .suite { padding-left:0; } .semaine { margin:0 -12px; padding:2px 12px 12px; scrollbar-width:none; } .semaine input { font-size:16px; width:128px; }
   .rent th:first-child, .rent td:first-child { width:auto; } .rent th:last-child, .rent td:last-child { display:none; } #z-histo th, #z-histo td { padding-left:11px; } #z-histo th:first-child, #z-histo td:first-child { padding-left:0; }
   .large { margin:0 -12px; padding:0 12px; } .lecture { padding:0 12px; }
 }
@@ -320,6 +327,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
         <details class="lecture" id="lecture" hidden><summary>Ce qui est lu en ce moment</summary><div id="lec"></div></details>
       </div>
       <div id="z-histo" hidden>
+        <div id="h-jours"></div>
         <div class="filtres"><input class="cherche" id="h-q" type="search" placeholder="Joueur, équipe, pari" aria-label="Chercher dans l'historique"><span id="h-sel"></span></div>
         <div class="boutons" id="h-sites" role="group" aria-label="Sites"></div>
         <div id="h-corps"></div>
@@ -737,10 +745,10 @@ const LOTS = [["r", "Règles actuelles"], ["s", "Règles actuelles, avec les sil
 const dansLot = x => hf.lot === "r" ? x[OK] === 1 : hf.lot === "s" ? x[OK] > 0 : hf.lot === "t" ? x[EN] === 1 : true;
 const ETATS = [["", "Tous les résultats"], ["g", "Passés"], ["p", "Perdus"], ["a", "En attente"]];
 const VIDE = {res: "", sites: [], q: "", jour: null, dim: {}};
-let hf = Object.assign({per: "0", lot: "r", ordre: "h"}, memo.lire("err_histo2", {}), structuredClone(VIDE)), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hJours = 30, hVu = "";
-const noterH = () => memo.noter("err_histo2", {per: hf.per, lot: hf.lot, ordre: hf.ordre});
+let hf = Object.assign({per: "0", lot: "r", ordre: "m"}, memo.lire("err_histo3", {}), structuredClone(VIDE)), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hMatchs = new Set(), hVenir = false, hJours = 30, hVu = "";
+const noterH = () => memo.noter("err_histo3", {per: hf.per, lot: hf.lot, ordre: hf.ordre});
 const nomH = c => c ? (H_CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les canaux", signeH = c => c ? signeCanal(c.startsWith("nba-") ? "nba" : c) : signeCanal("");
-const nuit = x => x[JR] ??= paris(x[T] - 8 * 3600).n, JR = 23;      // la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
+const nuit = x => x[JR] ??= paris((x[FM] === "Long terme" ? x[T] : x[ST]) - 8 * 3600).n, JR = 23;      // jour du match (long terme : jour de l'alerte) ; la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
 const etatH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE] === "P/2" ? "p" : x[RE] ? "r" : x[ST] < maintenant() - 86400 ? "s" : "a";      // r : rembourse ou joueur absent ; s : resultat introuvable
 const compte = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
 function mesureH(l) {
@@ -757,9 +765,9 @@ function filtrerH(c, sans = {}) {                    // sans : filtres laisses d
 }
 function nomJour(n, c) {
   const d = new Date(n * 864e5), e = new Date((n + 1) * 864e5), auj = paris(maintenant() - 8 * 3600).n, j = x => `${x.getUTCDate()}${x.getUTCDate() === 1 ? "er" : ""}`, m = x => MOIS[x.getUTCMonth()];
-  if (c && c.startsWith("nba-")) return `${n === auj ? "Cette nuit, du" : "Nuit du"} ${j(d)}${m(d) === m(e) ? "" : " " + m(d)} au ${j(e)} ${m(e)}`;
+  if (c && c.startsWith("nba-")) return `${n === auj ? "Cette nuit, du" : n === auj + 1 ? "La nuit prochaine, du" : "Nuit du"} ${j(d)}${m(d) === m(e) ? "" : " " + m(d)} au ${j(e)} ${m(e)}`;
   const s = JOURS[d.getUTCDay()];
-  return n === auj ? `Aujourd'hui, ${j(d)} ${m(d)}` : n === auj - 1 ? `Hier, ${j(d)} ${m(d)}` : `${s[0].toUpperCase()}${s.slice(1)} ${j(d)} ${m(d)}`;
+  return n === auj + 1 ? `Demain, ${j(d)} ${m(d)}` : n === auj ? `Aujourd'hui, ${j(d)} ${m(d)}` : n === auj - 1 ? `Hier, ${j(d)} ${m(d)}` : `${s[0].toUpperCase()}${s.slice(1)} ${j(d)} ${m(d)}`;
 }
 function fourchette(l) {                             // rendement a 95 % : on retire au hasard les matchs et joueurs (leurs paris gagnent ou perdent ensemble)
   const par = new Map(); let s = 7;
@@ -811,27 +819,54 @@ function chiffresH(l) {
 }
 const RES = {G: ["Passé", "g"], P: ["Perdu", "p"], R: ["Remboursé", ""], N: ["Annulé", ""], "G/2": ["À moitié passé", "g"], "P/2": ["À moitié perdu", "p"]};
 function ligneH(x) {
-  const e = etatH(x), r = RES[x[RE]] || (e === "a" ? ["En attente", "att"] : ["Sans résultat", ""]), mid2 = x[GE] === 2, nba = x[CP] === "NBA" && x[PA].match(/ (plus|moins) de /);
+  const e = etatH(x), r = RES[x[RE]] || (e === "a" ? ["En attente", "att"] : ["Sans résultat", ""]), mid2 = x[GE] === 2 && x[CA] !== "nba-live", nba = x[CP] === "NBA" && x[PA].match(/ (plus|moins) de /);
   const quoi = mid2 && (x[RE] === "G/2" || x[RE] === "P/2") ? ["Un seul passé", teinte(x[GA] || 0)] : r, qt = x[CA] === "nba-live" ? DIMS.quart.lib(x[QT]) : "";
   const pari = nba && !mid2 ? `<b>${esc(x[PA])}</b> ${esc(x[MT].toLowerCase())}` : x[PA] === x[MT] ? `<b>${esc(x[PA])}</b>` : /double/i.test(x[MT]) && x[SE] ? `<b>${esc(x[PA])}</b>, ${esc(x[MT].toLowerCase())}${x[SE] === "moins" ? " : non" : ""}` : `${esc(x[MT])}\u00a0: <b>${esc(x[PA])}</b>`;
   const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", hf.lot === "d" && !x[EN] ? "pas envoyée à l'époque" : ""].filter(Boolean).join(", ");
   const suite = x[ID] && fil && fil.some(f => f.id === x[ID]) ? ` <a href="#/e/${encodeURIComponent(x[ID])}">détail</a>` : "";
   return `<div class="al"><span class="h">${heure(x[T])}${hCanal ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${suite}</small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="r"><b class="${quoi[1]}">${quoi[0]}</b><small>${[compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>`;
 }
+const nombresH = m => `${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span><span class="n u ${teinte(m.u)}">${m.n ? unites(m.u) : "–"}</span>`;
+let logosM = new Map(), logosDe = null;
+function logosMatch(nom) {                           // logos des equipes, pris dans les fiches des derniers jours
+  if (logosDe !== fil) { logosDe = fil; logosM = new Map(); for (const f of fil) if (f.b && f.dom && f.ext) logosM.set(`${f.dom} - ${f.ext}`, f.b); }
+  return logosM.get(nom) || [];
+}
+function matchsH(n, l) {                             // les matchs d'un jour ; un clic ouvre tous les paris du match
+  const par = new Map();
+  for (const x of l) par.has(x[MA]) ? par.get(x[MA]).push(x) : par.set(x[MA], [x]);
+  const debut = x => Math.min(...x.map(y => y[ST])), M = [...par].sort((a, b) => debut(a[1]) - debut(b[1]) || (a[0] < b[0] ? -1 : 1)), v = hTous.has(n) ? M : M.slice(0, 60), seul = M.length === 1 || hf.q && l.length <= 40;
+  return `<div class="ms">${v.map(([nom, x]) => {
+    const k = n + "|" + nom, o = seul ? !hMatchs.has("-" + k) : hMatchs.has(k), [b0, b1] = logosMatch(nom), i = nom.indexOf(" - "), d = debut(x), long = d > maintenant() + 20 * 86400;
+    return `<div class="jr mr${o ? " on" : ""}"><button data-match="${esc(seul ? "-" + k : k)}" aria-expanded="${o}"><span class="nm">${i > 0 ? `${ic(b0)}${esc(nom.slice(0, i))} – ${ic(b1)}${esc(nom.slice(i + 3))}` : esc(nom)}<small>${long || i < 0 ? "long terme" : paris(d - 8 * 3600).n === n ? heure(d) : quand(d)}</small></span>${nombresH(mesureH(x))}</button>${o ? `<div class="als">${x.map(ligneH).join("")}</div>` : ""}</div>`;
+  }).join("")}${M.length > v.length ? `<button class="suite" data-tous="${n}">Voir les ${M.length} matchs de ce jour</button>` : ""}</div>`;
+}
+const JCOURT = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+function peindreJoursH() {                           // choix du jour : les derniers, ou n'importe lequel avec le calendrier
+  const par = new Map(), auj = paris(maintenant() - 8 * 3600).n, iso = n => new Date(n * 864e5).toISOString().slice(0, 10), nba = hCanal.startsWith("nba-");
+  for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
+  const js = [...par.keys()].sort((a, b) => b - a), v = js.filter(n => n <= auj).slice(0, 21);
+  if (hf.jour !== null && !v.includes(hf.jour)) v.unshift(hf.jour);
+  const av = $(".semaine"), ou = av ? av.scrollLeft : 0;
+  poser($("#h-jours"), !js.length && hf.jour === null ? "" : `<div class="semaine" role="group" aria-label="Choisir un jour"><button data-date="" aria-pressed="${hf.jour === null}"><b>Tous</b><small>les jours</small></button><label><b>Calendrier</b><input type="date" id="h-date" aria-label="Choisir une date" value="${hf.jour === null ? "" : iso(hf.jour)}" min="${iso(js[js.length - 1] ?? auj)}" max="${iso(Math.max(auj, js[0] ?? auj))}"></label>${v.map(n => {
+    const d = new Date(n * 864e5), m = mesureH(par.get(n) || []);
+    return `<button data-date="${n}" aria-pressed="${hf.jour === n}" title="${nomJour(n, hCanal)}"><b>${n === auj ? nba ? "Cette nuit" : "Aujourd'hui" : `${JCOURT[d.getUTCDay()]} ${d.getUTCDate()}`}</b><small class="${m.n ? teinte(m.u) : ""}">${m.n ? unites(m.u) : m.total ? "en attente" : "rien"}</small></button>`; }).join("")}</div>`);
+  if (ou && $(".semaine")) $(".semaine").scrollLeft = ou;      // la bande des jours reste ou elle etait
+}
 function joursH(l) {
   const par = new Map();
   for (const x of l) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
-  const js = [...par].sort((a, b) => b[0] - a[0]);
+  const auj = paris(maintenant() - 8 * 3600).n, venir = [...par].filter(x => x[0] > auj).sort((a, b) => a[0] - b[0]), passe = [...par].filter(x => x[0] <= auj).sort((a, b) => b[0] - a[0]);
+  const cache = venir.length && passe.length && !hVenir, js = cache ? passe : [...venir, ...passe], cherche = hf.q && l.length <= 60;
   if (js.length === 1) hOuverts.add(js[0][0]);
-  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span><span>Gain</span></div>${js.slice(0, hJours).map(([n, x]) => {
-    const m = mesureH(x), o = hOuverts.has(n), tout = hTous.has(n);
+  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span><span>Gain</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir (${pluriel(somme(venir.map(x => x[1].length)), "pari")})`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
+    const m = mesureH(x), o = cherche || hOuverts.has(n), tout = hTous.has(n);
     let dedans = "";
     if (o) {
-      const s = [...x].sort((a, b) => (hf.ordre === "m" ? a[ST] - b[ST] || (a[MA] < b[MA] ? -1 : a[MA] > b[MA] ? 1 : 0) : 0) || b[T] - a[T]), v = tout ? s : s.slice(0, 80);
-      let avant = "";
-      dedans = `<div class="als">${v.map(y => { const t = hf.ordre === "m" && y[MA] !== avant ? `<div class="mt">${esc(y[MA])}<span class="petit">${(k => `${k.g} passé${k.g > 1 ? "s" : ""} sur ${k.g + k.p}${k.n ? `, ${unites(k.u)}` : ""}`)(mesureH(s.filter(z => z[MA] === y[MA])))}</span></div>` : ""; avant = y[MA]; return t + ligneH(y); }).join("")}${s.length > v.length ? `<button class="suite" data-tous="${n}">Voir les ${s.length} paris de ce jour</button>` : ""}</div>`;
+      const s = [...x].sort((a, b) => b[T] - a[T]), v = tout ? s : s.slice(0, 80);
+      dedans = hf.ordre === "m" ? matchsH(n, s) : `<div class="als">${v.map(ligneH).join("")}${s.length > v.length ? `<button class="suite" data-tous="${n}">Voir les ${s.length} paris de ce jour</button>` : ""}</div>`;
     }
-    return `<div class="jr${o ? " on" : ""}"><button data-jour="${n}" aria-expanded="${o}"><span class="nm">${nomJour(n, hCanal)}</span>${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span><span class="n u ${teinte(m.u)}">${m.n ? unites(m.u) : "–"}</span></button>${dedans}</div>`;
+    return `<div class="jr${o ? " on" : ""}"><button data-jour="${n}" aria-expanded="${o}"><span class="nm">${nomJour(n, hCanal)}</span>${nombresH(m)}</button>${dedans}</div>`;
   }).join("")}${js.length > hJours ? `<button class="suite" id="h-plus">Voir les ${js.length - hJours} jours d'avant</button>` : ""}</div>`;
 }
 function tableauH(titre, note, l, cle, lib, o = {}) {
@@ -858,12 +893,13 @@ function peindreHisto() {
   if (!bilan || !bilan.h) { poser($("#h-corps"), `<p class="pas">Chargement de l'historique…</p>`); return; }
   peindreFiltresH();
   if ($("#h-q").value !== hf.q) $("#h-q").value = hf.q;
+  peindreJoursH();
   const l = filtrerH(hCanal), cle = hCanal + hVue;
-  if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size && l.length) hOuverts.add(nuit(l[l.length - 1])); const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
+  if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size && l.length) { const auj = paris(maintenant() - 8 * 3600).n, js = l.map(nuit).filter(n => n <= auj); hOuverts.add(js.length ? js.reduce((a, b) => Math.max(a, b)) : l.map(nuit).reduce((a, b) => Math.min(a, b))); } const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
   if (!l.length) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
   const vieux = hf.lot === "r" || hf.lot === "s" ? filtrerH(hCanal, {lot: 1}).filter(x => x[EN] && !dansLot(x)).length : 0;
   const lot = hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
-  const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button></div>` : "";
+  const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button></div>` : "";
   poser($("#h-corps"), chiffresH(l) + lot + ordre + (hVue === "jours" ? joursH(l) : rentableH(l)));
 }
 
@@ -984,7 +1020,7 @@ $("#f-doute").addEventListener("change", e => douter(e.target.checked));
 $("#h-q").addEventListener("input", e => { hf.q = e.target.value; peindreHisto(); });
 $("#z-histo").addEventListener("change", e => {
   const i = e.target.id, v = e.target.value;
-  if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v;
+  if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v; else if (i === "h-date") hf.jour = v ? Math.round(Date.parse(v + "T00:00:00Z") / 864e5) : null;
   else if (i.startsWith("d-")) { const k = i.slice(2); if (v === "") delete hf.dim[k]; else hf.dim[k] = DIMS[k].rang || k === "face" ? +v : v; } else return;
   noterH(); peindreHisto();
 });
@@ -995,9 +1031,12 @@ $("#z-histo").addEventListener("click", e => {
   if (d.site !== undefined) { const i = +d.site; hf.sites = hf.sites.includes(i) ? hf.sites.filter(x => x !== i) : [...hf.sites, i]; }
   else if (b.id === "h-raz") Object.assign(hf, structuredClone(VIDE));
   else if (d.jour) { const n = +d.jour; hOuverts.has(n) ? hOuverts.delete(n) : hOuverts.add(n); }
+  else if (d.date !== undefined) { hf.jour = d.date === "" || hf.jour === +d.date ? null : +d.date; }
+  else if (d.match) { hMatchs.has(d.match) ? hMatchs.delete(d.match) : hMatchs.add(d.match); }
   else if (d.tous) hTous.add(+d.tous);
   else if (d.plus) hPlus.add(d.plus);
   else if (b.id === "h-plus") hJours += 60;
+  else if (b.id === "h-venir") hVenir = !hVenir;
   else if (d.ordre) { hf.ordre = d.ordre; noterH(); }
   else if (d.dim === "site") hf.sites = hf.sites.length === 1 && hf.sites[0] === +d.v ? [] : [+d.v];
   else if (d.dim) { const v = DIMS[d.dim].rang || d.dim === "face" ? +d.v : d.v; if (hf.dim[d.dim] === v) delete hf.dim[d.dim]; else hf.dim[d.dim] = v; }
