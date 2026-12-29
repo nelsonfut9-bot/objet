@@ -751,6 +751,7 @@ const DIMS = {
   face: {nom: "Site en face", tous: "Tous les sites en face", note: "Le site dont la cote contraire a servi de comparaison.", cle: x => x[FA] >= 0 ? x[FA] : null, lib: i => SITES[i] || "?"},
   quart: {nom: "Moment du match", tous: "Tout le match", cle: x => x[CA] === "nba-live" ? x[QT] : null, lib: i => i ? `${i}${i > 1 ? "e" : "er"} quart-temps` : "Mi-temps ou avant", rang: 1},
   duree: {nom: "Durée totale de l'alerte", note: "Du message jusqu'à « Bet plus disponible », même si les cotes ont bougé entre-temps.", tous: "Toutes les durées totales", cle: tranche("duree", DU), lib: i => TRANCHES.duree[i][0], rang: 1},
+  raison: {nom: "Pourquoi le bot l'a raté", tous: "Toutes les raisons", cle: x => rate(x) ? x[BO].r : null, lib: k => esc(k[0].toUpperCase() + k.slice(1))},
   source: {nom: "Canal suivi par le bot", tous: "Tous les canaux suivis", cle: x => x[CA] === "bot" && x[BO].c || null, lib: k => esc(k)},
   comp: {nom: "Compétition", tous: "Toutes les compétitions", cle: x => x[CP] || null, lib: k => esc(k)}};
 const PERIODES = [["0", "Depuis le début"], ["r", "Depuis le 27 décembre (vraies alertes, sans rejouer)"], ["1", "Dernier jour"], ["7", "7 derniers jours"], ["30", "30 derniers jours"]];
@@ -758,25 +759,28 @@ const LOTS = [["r", "Règles actuelles"], ["s", "Règles actuelles, avec les sil
 const dansLot = x => hf.lot === "r" ? x[OK] === 1 : hf.lot === "s" ? x[OK] > 0 : hf.lot === "t" ? x[EN] === 1 : true;
 const ETATS = [["", "Tous les résultats"], ["g", "Passés"], ["p", "Perdus"], ["a", "En attente"]];
 const TENUES = [["0", "Même les plus courtes"], ...[5, 10, 15, 20, 30, 60, 120, 300].map(s => [String(s), `Prenable au moins ${s < 60 ? s + " s" : s / 60 + " min"}`])];
-const VIDE = {min: 0, res: "", sites: [], q: "", jour: null, dim: {}};
+const PRISES = [["", "Pris et ratés"], ["p", "Pris par le bot"], ["r", "Ratés par le bot"]];
+const rate = x => x[CA] === "bot" && !!x[BO].r, horsGain = x => rate(x) && hf.prise !== "r";      // un pari rate ne compte dans le gain que si on ne regarde que les rates
+const VIDE = {prise: "", min: 0, res: "", sites: [], q: "", jour: null, dim: {}};
 let hf = Object.assign({per: "0", lot: "r", ordre: "m"}, memo.lire("err_histo3", {}), structuredClone(VIDE)), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hMatchs = new Set(), hVenir = false, hJours = 30, hVu = "";
 const noterH = () => memo.noter("err_histo3", {per: hf.per, lot: hf.lot, ordre: hf.ordre});
 const nomH = c => c ? (H_CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les canaux", signeH = c => c === "bot" ? '<i class="em" aria-hidden="true">🤖</i>' : c ? signeCanal(c.startsWith("nba-") ? "nba" : c) : signeCanal("");
 const nuit = x => x[JR] ??= paris((x[FM] === "Long terme" ? x[T] : x[ST]) - 8 * 3600).n, JR = 27;      // jour du match (long terme : jour de l'alerte) ; la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
-const etatH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE] === "P/2" ? "p" : x[RE] ? "r" : x[ST] < maintenant() - 86400 ? "s" : "a";      // r : rembourse ou joueur absent ; s : resultat introuvable
-const compte = x => ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
+const etatH = x => horsGain(x) ? "m" : resH(x);
+const resH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE] === "P/2" ? "p" : x[RE] ? "r" : x[ST] < maintenant() - 86400 ? "s" : "a";      // r : rembourse ou joueur absent ; s : resultat introuvable
+const compte = x => !horsGain(x) && ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
 function mesureH(l) {
-  const e = {g: 0, p: 0, r: 0, a: 0, s: 0};
+  const e = {g: 0, p: 0, r: 0, a: 0, s: 0, m: 0};
   let u = 0, n = 0, c = 0;
-  for (const x of l) { e[etatH(x)]++; c += x[CO]; if (compte(x)) { n++; u += x[GA] || 0; } }
-  return {...e, total: l.length, n, u, roi: n ? u / n : 0, taux: e.g + e.p ? e.g / (e.g + e.p) : null, cote: l.length ? c / l.length : 0};
+  for (const x of l) { e[etatH(x)]++; if (!horsGain(x)) c += x[CO]; if (compte(x)) { n++; u += x[GA] || 0; } }
+  return {...e, total: l.length, n, u, roi: n ? u / n : 0, taux: e.g + e.p ? e.g / (e.g + e.p) : null, cote: l.length > e.m ? c / (l.length - e.m) : 0};
 }
 const moitieH = l => { const t = l.map(x => x[TS]).filter(x => x !== null && x !== undefined).sort((a, b) => a - b); return t.length ? t[t.length >> 1] : null; };      // temps prenable d'une alerte sur deux
 const dure = s => s === null ? "–" : tenue(s >= 600 ? Math.round(s / 60) * 60 : s);
 function filtrerH(c, sans = {}) {                    // sans : filtres laisses de cote (tableaux de comparaison, colonne de gauche)
   const q = plat(hf.q).split(/\s+/).filter(Boolean), auj = paris(maintenant() - 8 * 3600).n, d = Object.entries(hf.dim).filter(([k]) => !(sans.dim || []).includes(k));
   return bilan.h.filter(x => dansH(x, c) && (sans.lot || dansLot(x)) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
-    && (sans.tout || (sans.jour || hf.jour === null || nuit(x) === hf.jour) && (sans.res || !hf.res || etatH(x) === hf.res) && (sans.site || !hf.sites.length || hf.sites.includes(x[SI])) && (!hf.min || x[TS] !== null && x[TS] >= hf.min)
+    && (sans.tout || (c !== "bot" || !hf.prise || (hf.prise === "r") === rate(x)) && (sans.jour || hf.jour === null || nuit(x) === hf.jour) && (sans.res || !hf.res || etatH(x) === hf.res) && (sans.site || !hf.sites.length || hf.sites.includes(x[SI])) && (!hf.min || x[TS] !== null && x[TS] >= hf.min)
       && d.every(([k, v]) => DIMS[k].cle(x) === v) && q.every(m => plat(`${x[MA]} ${x[PA]} ${x[MT]} ${x[CP]} ${SITES[x[SI]]}`).includes(m))));
 }
 function nomJour(n, c) {
@@ -802,10 +806,10 @@ function gains(l) {                                  // cumul, une unite sur cha
   traces.set("gains", {lire: x => { const i = Math.round(x * (c.length - 1)); return `<b>${unites(c[i][1])}</b> après ${pluriel(i, "pari")}<br>${quand(c[i][0])}`; }});
   return `<h2>Gain cumulé</h2><p class="petit">Une unité jouée sur chaque pari, dans l'ordre où ils ont été proposés.</p><figure class="courbe large-c"><div class="trace" data-tr="gains" style="height:190px"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${grad.map(y => `<line class="${Math.abs(y) < 1e-9 ? "fin" : "gr"}" x1="0" x2="1000" y1="${Y(y)}" y2="${Y(y)}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="a" d="M${c.map((x, i) => `${X(i)} ${Y(x[1])}`).join("L")}" vector-effect="non-scaling-stroke"/></svg>${grad.map(y => `<span class="y" style="top:${Y(y)}%">${unites(y).replace(/,00$/, "")}</span>`).join("")}</div><div class="axe"><span>1er pari</span><span>${r.length}e pari</span></div></figure>`;
 }
-const part = m => { const t = m.total || 1, b = (k, n) => n ? `<i class="${k}" style="flex:${n / t}"></i>` : ""; return `<span class="part" aria-hidden="true">${b("g", m.g)}${b("p", m.p)}${b("a", m.a + m.r + m.s)}</span>`; };
+const part = m => { const t = m.total || 1, b = (k, n) => n ? `<i class="${k}" style="flex:${n / t}"></i>` : ""; return `<span class="part" aria-hidden="true">${b("g", m.g)}${b("p", m.p)}${b("a", m.a + m.r + m.s + m.m)}</span>`; };
 function peindreCanauxH() {
   poser($("#canaux"), [["", "Tous les canaux"], ...H_CANAUX].map(([c, n]) => {
-    const l = bilan ? filtrerH(c, {tout: 1}) : [], m = mesureH(l);
+    const l = bilan ? filtrerH(c, {tout: 1}).filter(x => !rate(x)) : [], m = mesureH(l);
     if (!l.length && c && c !== hCanal) return "";
     return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} sur ${m.g + m.p}` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${unites(m.u)}</b><small>${signePct(m.roi)}</small>` : ""}</span></a>`;
   }).join(""));
@@ -823,14 +827,18 @@ function peindreFiltresH() {
   const sites = [...new Set(l.map(x => x[SI]))].filter(i => i >= 0).sort((a, b) => a - b), nba = !hCanal || hCanal.startsWith("nba-");
   if (!nba && hf.per === "r") hf.per = "0";
   hf.sites = hf.sites.filter(i => sites.includes(i));
-  const actifs = hf.q || hf.res || hf.min || hf.sites.length || hf.jour !== null || Object.keys(hf.dim).length;
-  poser($("#h-sel"), `${sel("h-lot", LOTS, hf.lot, "Alertes")}${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${sel("h-min", TENUES, String(hf.min), "Temps où l'alerte était prenable")}${listes}`);
+  const actifs = hf.q || hCanal === "bot" && hf.prise || hf.res || hf.min || hf.sites.length || hf.jour !== null || Object.keys(hf.dim).length;
+  poser($("#h-sel"), `${hCanal === "bot" ? sel("h-prise", PRISES, hf.prise, "Pris ou ratés") : sel("h-lot", LOTS, hf.lot, "Alertes")}${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${sel("h-min", TENUES, String(hf.min), "Temps où l'alerte était prenable")}${listes}`);
   poser($("#h-sites"), sites.length < 2 ? "" : sites.map(i => `<button data-site="${i}" aria-pressed="${hf.sites.includes(i)}">${ic(DOMAINES[i])}${SITES[i]}</button>`).join("") + (actifs ? `<button id="h-raz">Effacer les filtres</button>` : ""));
+}
+function ratesH(l) {                                 // paris que le bot n'a pas reussi a prendre, et ce qu'ils auraient fait
+  const r = l.filter(rate), f = r.filter(x => resH(x) === "g" || resH(x) === "p"), g = f.filter(x => resH(x) === "g").length;
+  return `<div><span>Ratés</span><b>${r.length}</b><small>${f.length ? `${g} ${g > 1 ? "seraient passés" : "serait passé"}, ${unites(somme(f.map(x => x[GA] || 0)))}` : ""}</small></div>`;
 }
 function chiffresH(l) {
   const m = mesureH(l), f = hVue === "rentable" ? fourchette(l) : null, c = (n, v, d, cl = "") => `<div><span>${n}</span><b class="${cl}">${v}</b><small>${d}</small></div>`;
   return `<div class="chiffres">${c("Proposés", m.total, "paris")}${c("Passés", m.g, m.taux === null ? "aucun résultat encore" : `${pct(m.taux, 0)} des paris finis`, m.g ? "g" : "")}${c("Perdus", m.p, "", m.p ? "p" : "")}${c("En attente", m.a, m.r + m.s ? `et ${pluriel(m.r + m.s, "annulé")} ou sans résultat` : "")}${
-    c("Gain", m.n ? unites(m.u) : "–", m.n ? `unités, soit ${signePct(m.roi, 1)}` : "", m.n ? teinte(m.u) : "")}${c("Prenable", dure(moitieH(l)), "ou plus, une fois sur deux")}</div>${
+    c("Gain", m.n ? unites(m.u) : "–", m.n ? `unités, soit ${signePct(m.roi, 1)}` : "", m.n ? teinte(m.u) : "")}${hCanal === "bot" ? ratesH(l) : c("Prenable", dure(moitieH(l)), "ou plus, une fois sur deux")}</div>${
     f ? `<p class="petit note">Le vrai rendement est sans doute entre ${signePct(f[0])} et ${signePct(f[1])}. ${f[0] > 0 ? "Même le bas de cette fourchette est gagnant." : f[1] < 0 ? "Même le haut de cette fourchette est perdant." : "Tant que cette fourchette contient zéro, le résultat peut encore venir de la chance."}</p>` : ""}`;
 }
 const RES = {G: ["Passé", "g"], P: ["Perdu", "p"], R: ["Remboursé", ""], N: ["Annulé", ""], "G/2": ["À moitié passé", "g"], "P/2": ["À moitié perdu", "p"]};
@@ -870,7 +878,7 @@ function courbeH(x, d) {
 function detailH(x, k) {
   if (x[CA] === "bot") {
     const b = x[BO];
-    return `<div class="dt"><div><h3>Pari simulé</h3><p>Le bot a préparé ce pari sans le valider : rien n'a été misé.</p>${b.x ? `<p><b>Douteux :</b> ${esc(b.x)}.</p>` : ""}</div><div><h3>Prise</h3><p>${b.c ? `Alerte de « ${esc(b.c)} »` : "Alerte"} reçue ${quand(x[T])}.${b.d ? ` Cote de l'alerte : <b>${cote(b.d)}</b>, cote lue sur ${SITES[x[SI]] || "le site"} : <b>${cote(x[CO])}</b>.` : ""}${b.s > 0 ? ` Panier prêt en ${tenue(b.s)}.` : ""}</p></div></div>`;
+    return `<div class="dt"><div><h3>${b.r ? "Pari raté" : "Pari simulé"}</h3><p>${b.r ? `Le bot n'a pas réussi à le prendre : ${esc(b.r)}. Il ne compte pas dans le gain.` : "Le bot a préparé ce pari sans le valider : rien n'a été misé."}</p>${b.x ? `<p><b>Douteux :</b> ${esc(b.x)}.</p>` : ""}</div><div><h3>Prise</h3><p>${b.c ? `Alerte de « ${esc(b.c)} »` : "Alerte"} reçue ${quand(x[T])}.${b.r ? ` Cote de l'alerte : <b>${cote(x[CO])}</b>.` : b.d ? ` Cote de l'alerte : <b>${cote(b.d)}</b>, cote lue sur ${SITES[x[SI]] || "le site"} : <b>${cote(x[CO])}</b>.` : ""}${b.s > 0 ? ` Panier prêt en ${tenue(b.s)}.` : ""}</p></div></div>`;
   }
   const j = jourH(x), l = joursLus.get(j), d = l && l.d && l.d[k], fiche = x[ID] && fil && fil.some(f => f.id === x[ID]);
   if (!d) {
@@ -889,14 +897,14 @@ function detailH(x, k) {
     ${fiche ? `<p><a href="#/e/${encodeURIComponent(x[ID])}">Ouvrir la fiche complète</a></p>` : ""}</div></div>`;
 }
 function ligneH(x) {
-  const e = etatH(x), r = RES[x[RE]] || (e === "a" ? ["En attente", "att"] : ["Sans résultat", ""]), mid2 = x[GE] === 2 && x[CA] !== "nba-live", nba = x[CP] === "NBA" && x[PA].match(/ (plus|moins) de /);
+  const e = resH(x), nonPris = rate(x), r = RES[x[RE]] || (e === "a" ? ["En attente", "att"] : ["Sans résultat", ""]), mid2 = x[GE] === 2 && x[CA] !== "nba-live", nba = x[CP] === "NBA" && x[PA].match(/ (plus|moins) de /);
   const quoi = mid2 && (x[RE] === "G/2" || x[RE] === "P/2") ? ["Un seul passé", teinte(x[GA] || 0)] : r, qt = x[CA] === "nba-live" ? DIMS.quart.lib(x[QT]) : "";
   const pari = nba && !mid2 ? `<b>${esc(x[PA])}</b> ${esc(x[MT].toLowerCase())}` : x[PA] === x[MT] ? `<b>${esc(x[PA])}</b>` : /double/i.test(x[MT]) && x[SE] ? `<b>${esc(x[PA])}</b>, ${esc(x[MT].toLowerCase())}${x[SE] === "moins" ? " : non" : ""}` : `${esc(x[MT])}\u00a0: <b>${esc(x[PA])}</b>`;
-  const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", hf.lot === "d" && !x[EN] ? "pas envoyée à l'époque" : "", x[CA] === "bot" && x[BO].x ? "douteux" : ""].filter(Boolean).join(", ");
+  const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", hf.lot === "d" && !x[EN] ? "pas envoyée à l'époque" : "", x[CA] === "bot" && x[BO].x ? "douteux" : "", nonPris ? `<b class="p">raté</b> : ${esc(x[BO].r)}` : ""].filter(Boolean).join(", ");
   const k = cleH(x), o = hDetails.has(k);
-  return `<div class="al${o ? " on" : ""}" role="button" tabindex="0" aria-expanded="${o}" data-al="${esc(k)}"><span class="h">${heure(x[T])}${hCanal && hCanal !== "super" ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${notes ? ", " : ""}<u>${o ? "fermer" : x[CA] === "bot" ? "voir le détail" : "voir l'alerte"}</u></small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="s">${x[TS] === null || x[TS] === undefined ? "" : `<b>${x[EST] ? "≈ " : ""}${tenue(x[TS])}</b><small>prenable</small>`}</span><span class="r"><b class="${quoi[1]}">${quoi[0]}</b><small>${[compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>${o ? detailH(x, k) : ""}`;
+  return `<div class="al${o ? " on" : ""}" role="button" tabindex="0" aria-expanded="${o}" data-al="${esc(k)}"><span class="h">${heure(x[T])}${hCanal && hCanal !== "super" ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${notes ? ", " : ""}<u>${o ? "fermer" : x[CA] === "bot" ? "voir le détail" : "voir l'alerte"}</u></small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="s">${x[TS] === null || x[TS] === undefined ? "" : `<b>${x[EST] ? "≈ " : ""}${tenue(x[TS])}</b><small>prenable</small>`}</span><span class="r"><b class="${nonPris ? "att" : quoi[1]}">${nonPris ? {g: "Serait passé", p: "Aurait perdu"}[e] || quoi[0] : quoi[0]}</b><small>${[!nonPris && compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>${o ? detailH(x, k) : ""}`;
 }
-const nombresH = (m, l) => `${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span><span class="n d" data-n="prenable">${dure(moitieH(l))}</span><span class="n u ${teinte(m.u)}">${m.n ? unites(m.u) : "–"}</span>`;
+const nombresH = (m, l) => `${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span>${hCanal === "bot" ? (n => `<span class="n" data-n="raté${n > 1 ? "s" : ""}">${n || "–"}</span>`)(l.filter(rate).length) : `<span class="n d" data-n="prenable">${dure(moitieH(l))}</span>`}<span class="n u ${teinte(m.u)}">${m.n ? unites(m.u) : "–"}</span>`;
 let logosM = new Map(), logosDe = null;
 function logosMatch(nom) {                           // logos des equipes, pris dans les fiches des derniers jours
   if (logosDe !== fil) { logosDe = fil; logosM = new Map(); for (const f of fil) if (f.b && f.dom && f.ext) logosM.set(`${f.dom} - ${f.ext}`, f.b); }
@@ -929,7 +937,7 @@ function joursH(l) {
   const auj = paris(maintenant() - 8 * 3600).n, venir = [...par].filter(x => x[0] > auj).sort((a, b) => a[0] - b[0]), passe = [...par].filter(x => x[0] <= auj).sort((a, b) => b[0] - a[0]);
   const cache = venir.length && passe.length && !hVenir, js = cache ? passe : [...venir, ...passe], cherche = hf.q && l.length <= 60;
   if (js.length === 1) hOuverts.add(js[0][0]);
-  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span><span title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</span><span>Gain</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir (${pluriel(somme(venir.map(x => x[1].length)), "pari")})`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
+  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span>${hCanal === "bot" ? "<span>Ratés</span>" : '<span title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</span>'}<span>Gain</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir (${pluriel(somme(venir.map(x => x[1].length)), "pari")})`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
     const m = mesureH(x), o = cherche || hOuverts.has(n), tout = hTous.has(n);
     let dedans = "";
     if (o) {
@@ -969,7 +977,7 @@ function peindreHisto() {
   if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size && l.length) { const auj = paris(maintenant() - 8 * 3600).n, js = l.map(nuit).filter(n => n <= auj); hOuverts.add(js.length ? js.reduce((a, b) => Math.max(a, b)) : l.map(nuit).reduce((a, b) => Math.min(a, b))); } const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
   if (!l.length) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
   const vieux = hf.lot === "r" || hf.lot === "s" ? filtrerH(hCanal, {lot: 1}).filter(x => x[EN] && !dansLot(x)).length : 0;
-  const lot = hCanal === "bot" ? `<p class="petit note">Paris simulés : le bot les a préparés, mais rien n'a été misé. Ils ne comptent pas dans « Tous les canaux ».</p>` : hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal === "nba-avant" ? ", surtout parce qu'elles sont parties après le coup d'envoi" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
+  const lot = hCanal === "bot" ? `<p class="petit note">${hf.prise === "r" ? "Paris que le bot n'a pas réussi à prendre : le gain affiché est celui qu'ils auraient fait." : "Paris simulés : rien n'a été misé. Les ratés sont affichés, mais ne comptent ni dans le gain ni dans les passés et perdus."} Rien de tout ça ne compte dans « Tous les canaux ».</p>` : hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal === "nba-avant" ? ", surtout parce qu'elles sont parties après le coup d'envoi" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
   const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button></div>` : "";
   poser($("#h-corps"), chiffresH(l) + lot + ordre + (hVue === "jours" ? joursH(l) : rentableH(l)));
 }
@@ -1091,7 +1099,7 @@ $("#f-doute").addEventListener("change", e => douter(e.target.checked));
 $("#h-q").addEventListener("input", e => { hf.q = e.target.value; peindreHisto(); });
 $("#z-histo").addEventListener("change", e => {
   const i = e.target.id, v = e.target.value;
-  if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v; else if (i === "h-min") hf.min = +v; else if (i === "h-date") hf.jour = v ? Math.round(Date.parse(v + "T00:00:00Z") / 864e5) : null;
+  if (i === "h-prise") hf.prise = v; else if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v; else if (i === "h-min") hf.min = +v; else if (i === "h-date") hf.jour = v ? Math.round(Date.parse(v + "T00:00:00Z") / 864e5) : null;
   else if (i.startsWith("d-")) { const k = i.slice(2); if (v === "") delete hf.dim[k]; else hf.dim[k] = DIMS[k].rang || k === "face" ? +v : v; } else return;
   noterH(); peindreHisto();
 });
