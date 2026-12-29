@@ -724,8 +724,8 @@ function peindreFronton() {
 /* ------------------------------------------------------------------ historique : ce qui a ete propose, canal par canal, et ce qui est passe. Ligne : voir historique.py */
 const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21, OK = 22, TS = 23, EST = 24, SU = 25, BO = 26;
 const nbaH = c => c.startsWith("nba-") || c === "bot";
-const dansH = (x, c) => !c ? x[CA] !== "bot" : (c === "super" ? x[SU] === 1 : x[CA] === c);
-const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA live", "NBA"], ...CANAUX.slice(1), ["bot", "Bot (simulation)", ""]];      // bot : paris simules, hors de « Tous les canaux »
+const dansH = (x, c) => !c ? x[CA] !== "bot" && x[CA] !== "nba-live-l" : (c === "super" ? x[SU] === 1 : x[CA] === c);
+const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA Live N", "NBA"], ["nba-live-l", "NBA Live L", "NBA"], ...CANAUX.slice(1), ["bot", "Bot (simulation)", ""]];      // NBA Live N : nos alertes ; NBA Live L : celles du canal Telegram « Grosses Alertes NBA Live » ; bot : paris simules. Les deux derniers sont hors de « Tous les canaux »
 const REGLES = 1798342380;                           // 27/12 4 h 33 : depuis, toutes les alertes NBA suivent exactement les regles d'aujourd'hui
 const PMU = SITES.indexOf("PMU");
 const somme = l => l.reduce((a, b) => a + b, 0), virgule = (x, d = 2) => x.toFixed(d).replace(".", ",").replace("-", "−");
@@ -828,7 +828,7 @@ function peindreFiltresH() {
   if (!nba && hf.per === "r") hf.per = "0";
   hf.sites = hf.sites.filter(i => sites.includes(i));
   const actifs = hf.q || hCanal === "bot" && hf.prise || hf.res || hf.min || hf.sites.length || hf.jour !== null || Object.keys(hf.dim).length;
-  poser($("#h-sel"), `${hCanal === "bot" ? sel("h-prise", PRISES, hf.prise, "Pris ou ratés") : sel("h-lot", LOTS, hf.lot, "Alertes")}${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${sel("h-min", TENUES, String(hf.min), "Temps où l'alerte était prenable")}${listes}`);
+  poser($("#h-sel"), `${hCanal === "nba-live-l" ? "" : hCanal === "bot" ? sel("h-prise", PRISES, hf.prise, "Pris ou ratés") : sel("h-lot", LOTS, hf.lot, "Alertes")}${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${sel("h-min", TENUES, String(hf.min), "Temps où l'alerte était prenable")}${listes}`);
   poser($("#h-sites"), sites.length < 2 ? "" : sites.map(i => `<button data-site="${i}" aria-pressed="${hf.sites.includes(i)}">${ic(DOMAINES[i])}${SITES[i]}</button>`).join("") + (actifs ? `<button id="h-raz">Effacer les filtres</button>` : ""));
 }
 function ratesH(l) {                                 // paris que le bot n'a pas reussi a prendre, et ce qu'ils auraient fait
@@ -880,6 +880,8 @@ function detailH(x, k) {
     const b = x[BO];
     return `<div class="dt"><div><h3>${b.r ? "Pari raté" : "Pari simulé"}</h3><p>${b.r ? `Le bot n'a pas réussi à le prendre : ${esc(b.r)}. Il ne compte pas dans le gain.` : "Le bot a préparé ce pari sans le valider : rien n'a été misé."}</p>${b.x ? `<p><b>Douteux :</b> ${esc(b.x)}.</p>` : ""}</div><div><h3>Prise</h3><p>${b.c ? `Alerte de « ${esc(b.c)} »` : "Alerte"} reçue ${quand(x[T])}.${b.r ? ` Cote de l'alerte : <b>${cote(x[CO])}</b>.` : b.d ? ` Cote de l'alerte : <b>${cote(b.d)}</b>, cote lue sur ${SITES[x[SI]] || "le site"} : <b>${cote(x[CO])}</b>.` : ""}${b.s > 0 ? ` Panier prêt en ${tenue(b.s)}.` : ""}</p></div></div>`;
   }
+  if (x[CA] === "nba-live-l") return `<div class="dt"><div><h3>L'alerte proposée</h3><div class="tg"><b>${esc(x[MA])}</b>\n\n${esc(x[MT])}\n${esc(x[PA])} @<b>${cote(x[CO])}</b> : <i>${SITES[x[SI]] || "?"}</i>${x[BO].o ? `\nEn face : @<b>${cote(x[BO].o)}</b> : <i>${SITES[x[FA]] || "?"}</i>` : ""}${x[TR] ? `\nTRJ : ${pct(x[TR])}` : ""}</div></div>
+    <div><h3>Prenable</h3>${x[TS] === null ? `<b class="gros">Pas mesuré</b><p>Le canal n'a jamais marqué la fin de cette alerte.</p>` : `<b class="gros">environ ${tenue(x[TS])}</b><p>Temps entre le message et « Bet plus disponible » : la cote a pu baisser avant.</p>`}</div></div>`;
   const j = jourH(x), l = joursLus.get(j), d = l && l.d && l.d[k], fiche = x[ID] && fil && fil.some(f => f.id === x[ID]);
   if (!d) {
     if (!l || !l.enCours && Date.now() - l.t > 60000) setTimeout(() => lireDetails(j), 0);
@@ -958,7 +960,7 @@ function tableauH(titre, note, l, cle, lib, o = {}) {
 }
 function rentableH(l) {
   const nba = !hCanal || hCanal.startsWith("nba-"), fini = l.filter(compte);
-  const duo = nba && hCanal ? tableauH("NBA : avant-match ou live", "Avec les mêmes filtres des deux côtés, quand ils existent pour les deux.", [...filtrerH("nba-avant", {dim: ["genre", "quart", "duree"]}), ...filtrerH("nba-live", {dim: ["genre", "quart", "duree"]})], x => x[CA], c => nomH(c), {lien: c => `#/historique/${c}/rentable`, ordre: (a, b) => a[0] < b[0] ? -1 : 1}) : "";
+  const duo = nba && hCanal ? tableauH("NBA : les trois canaux", "Avec les mêmes filtres partout, quand ils existent.", [...filtrerH("nba-avant", {dim: ["genre", "quart", "duree"]}), ...filtrerH("nba-live", {dim: ["genre", "quart", "duree"]}), ...filtrerH("nba-live-l", {dim: ["genre", "quart", "duree"]})], x => x[CA], c => nomH(c), {lien: c => `#/historique/${c}/rentable`, ordre: (a, b) => a[0] < b[0] ? -1 : 1}) : "";
   if (!fini.length) return `<p class="pas" style="padding-left:0">Aucun pari terminé avec ces choix.</p>${duo}`;
   return `<p class="petit note">Une unité jouée sur chaque pari. Clique sur une ligne pour ne garder qu'elle et combiner les filtres. Les lignes grises ont moins de 30 paris : trop peu pour conclure.</p>
     ${hCanal && hCanal !== "super" ? duo : tableauH("Canal", "", l, x => x[CA], c => `${signeH(c)}${esc(nomH(c))}`, {lien: c => `#/historique/${c}/rentable`})}${gains(l)}
@@ -977,7 +979,7 @@ function peindreHisto() {
   if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size && l.length) { const auj = paris(maintenant() - 8 * 3600).n, js = l.map(nuit).filter(n => n <= auj); hOuverts.add(js.length ? js.reduce((a, b) => Math.max(a, b)) : l.map(nuit).reduce((a, b) => Math.min(a, b))); } const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
   if (!l.length) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
   const vieux = hf.lot === "r" || hf.lot === "s" ? filtrerH(hCanal, {lot: 1}).filter(x => x[EN] && !dansLot(x)).length : 0;
-  const lot = hCanal === "bot" ? `<p class="petit note">${hf.prise === "r" ? "Paris que le bot n'a pas réussi à prendre : le gain affiché est celui qu'ils auraient fait." : "Paris simulés : rien n'a été misé. Les ratés sont affichés, mais ne comptent ni dans le gain ni dans les passés et perdus."} Rien de tout ça ne compte dans « Tous les canaux ».</p>` : hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal === "nba-avant" ? ", surtout parce qu'elles sont parties après le coup d'envoi" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
+  const lot = hCanal === "nba-live-l" ? `<p class="petit note">Toutes les alertes du canal Telegram « Grosses Alertes NBA Live » depuis le 20 octobre, à la cote de leur première alerte. Elles ne comptent pas dans « Tous les canaux ».</p>` : hCanal === "bot" ? `<p class="petit note">${hf.prise === "r" ? "Paris que le bot n'a pas réussi à prendre : le gain affiché est celui qu'ils auraient fait." : "Paris simulés : rien n'a été misé. Les ratés sont affichés, mais ne comptent ni dans le gain ni dans les passés et perdus."} Rien de tout ça ne compte dans « Tous les canaux ».</p>` : hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal === "nba-avant" ? ", surtout parce qu'elles sont parties après le coup d'envoi" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
   const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button></div>` : "";
   poser($("#h-corps"), chiffresH(l) + lot + ordre + (hVue === "jours" ? joursH(l) : rentableH(l)));
 }
@@ -1065,13 +1067,17 @@ function recevoir(r) {
   }
 }
 const prochain = {erreurs: 0, bilan: 0};
-let enCours = false;
+let enCours = false, lignesL = [], hashL = "";
+async function lireL(b) {                            // « NBA Live L » : 8 000 lignes, rechargees seulement quand elles ont change
+  if (b.l && b.l !== hashL) try { const r = await Cotes.details("live-l"); if (Array.isArray(r) && r.length) { lignesL = r; hashL = b.l; } } catch (e) { /* nouvel essai au prochain releve */ }
+  b.h = b.h.concat(lignesL);
+}
 async function tourner() {
   if (enCours || document.hidden) return;
   enCours = true;
   try {
     if (maintenant() >= prochain.erreurs) { recevoir(await Cotes.erreurs(version)); prochain.erreurs = maintenant() + (SOURCE ? 60 : 3); }
-    if (vue !== "fil" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) bilan = b; prochain.bilan = maintenant() + (SOURCE ? 120 : 60); }
+    if (vue !== "fil" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) { await lireL(b); bilan = b; } prochain.bilan = maintenant() + (SOURCE ? 120 : 60); }
     panne = "";
   } catch (e) {
     panne = e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : SOURCE ? "Pas de connexion. Nouvel essai automatique." : "Le site ne répond plus sur ce PC. Nouvel essai automatique.";
