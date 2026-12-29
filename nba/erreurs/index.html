@@ -616,7 +616,7 @@ function ligneErreur({f, lies}) {
     <span class="v">${r ? `<b class="${r[1]}">${r[0]}</b>` : `<b>${titre}</b>`}<small>${bas}</small></span>`;
 }
 const plusMoins = x => `${x < 0 ? "−" : "+"}${Math.round(Math.abs(x))} €`;
-const juges = f => f.rf.map(([i, c]) => `${SITES[i]}${c ? ` (${cote(c)})` : ""}`).join(" et ");      // qui donne le prix juste, et ce qu'ils paient pour ce pari
+const juges = f => f.rf.map(([i, c]) => `${SITES[i] || "notre estimation (statistiques d'aces des joueurs)"}${c ? ` (${cote(c)})` : ""}`).join(" et ");      // qui donne le prix juste, et ce qu'ils paient pour ce pari
 function pourquoi(f) {
   const v = vives[f.id], q = cours(f) && v && v.q.length ? v.q : f.q || [], s = SITES[f.i], k = q[f.i] || f.k, val = force(f), t = [];
   if (mid(f)) {
@@ -633,7 +633,7 @@ function pourquoi(f) {
     if (f.j && val <= 0) t.push(`Mais sans la marge des sites, le prix juste est de <b>${cote(f.j)}</b>, plus haut que la cote : ce pari ne vaut pas le coup.`);
   }
   if (f.live) t.push(`Repérée pendant le match${f.ho ? `, ${esc(f.ho)}` : ""}${f.sl ? ` (${f.sl.join(" - ")})` : ""}.${f.j ? ` Prix juste d'après les autres sites : <b>${cote(f.j)}</b>.` : ""}`);
-  if (f.dt) t.push(`${SITES[f.rf[0][0]]} est une référence sûre pour les ligues américaines. Sur ce championnat, on ne l'a pas encore vérifié : à prendre avec prudence.`);
+  if (f.dt) t.push(f.rf[0][0] < 0 ? "C'est un calcul maison, pas le prix d'un autre site : à prendre avec prudence." : `${SITES[f.rf[0][0]]} est une référence sûre pour les ligues américaines. Sur ce championnat, on ne l'a pas encore vérifié : à prendre avec prudence.`);
   if (f.n === 1) t.push("Les sites en face affichent les cotes d'un même fournisseur : c'est un seul avis, on ne sait pas qui a raison.");
   return t.map(x => `<p>${x}</p>`).join("");
 }
