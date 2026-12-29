@@ -184,6 +184,30 @@ a { color:inherit; }
 .axe { position:relative; display:flex; justify-content:space-between; margin:5px 0 0 42px; font-size:12px; color:var(--gris); font-feature-settings:"tnum"; }
 .axe span.mil { position:absolute; transform:translateX(-50%); }
 
+/* ---- calendrier et mises */
+#cal { width:min(760px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); padding:0; border:1px solid var(--filet); border-radius:8px; background:var(--papier); color:var(--encre); overflow-y:auto; }
+#cal::backdrop { background:rgba(8,16,13,.6); }
+.ct { display:grid; grid-template-columns:52px 1fr 52px; align-items:center; text-align:center; padding:14px 8px 12px; border-bottom:1px solid var(--trait); }
+.ct h2 { margin:0; font-size:20px; font-weight:720; } .ct p { margin:2px 0 0; font-weight:680; font-feature-settings:"tnum"; }
+.ct button { font-size:30px; line-height:1; height:44px; text-align:center; border-radius:4px; } .ct button:hover { background:var(--bande); } .ct button:disabled { opacity:.25; }
+#cal .ct .g { color:var(--vert); } #cal .ct .p { color:var(--rouge); }
+.cg { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; padding:10px 12px; }
+.cg i { font-style:normal; text-align:center; font-size:13px; color:var(--gris); padding-bottom:2px; }
+.cg button, .cg > span { display:flex; flex-direction:column; align-items:center; gap:4px; min-height:78px; padding:7px 2px; border:1px solid var(--trait); border-radius:5px; text-align:center; }
+.cg > span { color:var(--gris); } .cg b { font-weight:640; font-size:15px; font-feature-settings:"tnum"; } .cg .auj b { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px; }
+.cg button:hover { background:var(--bande); } .cg [aria-pressed=true] { border-color:var(--encre); box-shadow:inset 0 0 0 1px var(--encre); }
+.cg .roi { padding:2px 8px; border-radius:20px; font-weight:700; font-size:13.5px; font-feature-settings:"tnum"; white-space:nowrap; background:var(--trait); }
+.cg .roi.g { background:var(--vert); color:var(--papier); } .cg .roi.p { background:var(--rouge); color:var(--papier); }
+.cg small { font-size:12px; color:var(--gris); font-feature-settings:"tnum"; white-space:nowrap; }
+.cp { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px; border-top:1px solid var(--trait); font-size:13px; color:var(--gris); }
+.cp button { flex:none; background:var(--encre); color:var(--papier); padding:9px 18px; border-radius:4px; font-weight:600; font-size:14.5px; }
+#h-corps { scroll-margin-top:12px; } @media (max-width:999px) { #h-corps { scroll-margin-top:104px; } }
+#h-mises { margin:0 0 12px; border:1px solid var(--trait); border-radius:4px; } #h-mises summary { cursor:pointer; padding:9px 12px; font-weight:620; font-size:14px; }
+.mf { padding:4px 12px 12px; } .mf label { display:flex; align-items:center; gap:7px; font-size:14px; } .mf label span { flex:1; } .mf .ic { --t:20px; }
+.mf input { width:84px; font-size:16px; padding:6px 8px; text-align:right; border:1px solid var(--gris); border-radius:4px; background:var(--papier); color:var(--encre); font-feature-settings:"tnum"; } .mf label::after { content:"€"; color:var(--gris); }
+.mt { max-width:260px; font-weight:650; padding-bottom:10px; } #m-sites { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px 26px; border-top:1px solid var(--trait); padding-top:10px; } .mf p { margin:10px 0 0; } #m-raz { text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:760px) { #cal { width:calc(100vw - 12px); max-width:none; } .cg { gap:3px; padding:8px 6px; } .cg button, .cg > span { min-height:66px; padding:6px 0; } .cg .roi { padding:2px 5px; font-size:11.5px; letter-spacing:-.02em; } .cg small { font-size:10.5px; letter-spacing:-.02em; } #m-sites { grid-template-columns:1fr; } .mt { max-width:none; } }
+
 /* ---- historique */
 #z-histo { padding:0 14px 40px; max-width:1120px; }
 #z-histo .filtres { padding:0 0 8px; gap:8px; } #z-histo select { max-width:166px; } #z-histo select.mis { border-color:var(--encre); font-weight:620; }
@@ -195,14 +219,14 @@ a { color:inherit; }
 .boutons [aria-pressed=true], .rang [aria-pressed=true] { border-color:var(--encre); color:var(--encre); font-weight:650; box-shadow:inset 0 0 0 1px var(--encre); }
 #h-raz { border-color:transparent; text-decoration:underline; text-underline-offset:3px; }
 .rang { margin:16px 0 4px; } .rang button { padding:3px 10px; }
-.chiffres { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); border-block:1px solid var(--trait); padding:12px 0; gap:10px 18px; }
-.chiffres span { display:block; font-size:13px; color:var(--gris); } .chiffres b { display:block; font-size:clamp(22px,2.4vw,30px); line-height:1.15; font-weight:720; font-feature-settings:"tnum"; letter-spacing:-.01em; }
+.chiffres { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border-block:1px solid var(--trait); padding:12px 0; gap:10px 18px; }
+.chiffres span { display:block; font-size:13px; color:var(--gris); } .chiffres b { display:block; white-space:nowrap; font-size:clamp(20px,1.75vw,28px); line-height:1.15; font-weight:720; font-feature-settings:"tnum"; letter-spacing:-.01em; }
 .chiffres small { display:block; font-size:12.5px; color:var(--gris); min-height:1.35em; }
 #z-histo .g, #canaux .d .g { color:var(--vert); } #z-histo .p, #canaux .d .p { color:var(--rouge); } #z-histo .att { color:var(--gris); }
 #canaux .d > b { display:block; font-size:14px; font-weight:680; color:var(--encre); }
 .note { margin:10px 0 0; max-width:74ch; line-height:1.45; }
 #z-histo h2 { font-size:16.5px; margin:30px 0 3px; font-weight:700; } #z-histo h2 + .petit { margin:0 0 8px; }
-.jt, .jr > button { display:grid; grid-template-columns:minmax(210px,1.4fr) minmax(60px,1fr) repeat(4,70px) 96px 80px; gap:0 12px; align-items:center; width:100%; }
+.jt, .jr > button { display:grid; grid-template-columns:minmax(210px,1.4fr) minmax(60px,1fr) repeat(4,66px) 78px 92px 62px; gap:0 10px; align-items:center; width:100%; }
 .jt { font-size:12.5px; color:var(--gris); text-align:right; padding:8px 10px 6px 26px; border-bottom:2px solid var(--filet); }
 .jr { border-bottom:1px solid var(--trait); }
 .jr > button { padding:11px 10px 11px 26px; position:relative; }
@@ -220,7 +244,7 @@ a { color:inherit; }
 .semaine input { font-size:12.5px; border:0; padding:0; background:none; color:var(--gris); height:17px; width:104px; } :root[data-theme="sombre"] .semaine input { color-scheme:dark; }
 .ms { padding:0 0 14px 18px; } .ms .jr:last-of-type { border-bottom:0; }
 .mr .nm { font-weight:600; line-height:1.4; } .mr .nm .ic { --t:20px; margin:-3px 6px 0 0; } .mr .nm small { display:block; font-weight:400; font-size:12.5px; color:var(--gris); }
-.mr > button { grid-template-columns:minmax(192px,1.4fr) minmax(60px,1fr) repeat(4,70px) 96px 80px; }
+.mr > button { grid-template-columns:minmax(192px,1.4fr) minmax(60px,1fr) repeat(4,66px) 78px 92px 62px; }
 .al { cursor:pointer; } .al:hover, .al.on { background:var(--bande); } .al u { text-underline-offset:3px; } .al .s { text-align:right; } .al .s b { font-weight:680; font-feature-settings:"tnum"; } .al .s small { margin:0; }
 .dt { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:18px 28px; padding:14px 10px 22px 68px; }
 .dt h3 { margin:0 0 8px; font-size:14px; font-weight:680; } .dt p { margin:4px 0 8px; font-size:14px; line-height:1.45; } .dt a { text-decoration:underline; text-underline-offset:3px; }
@@ -335,6 +359,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
       </div>
       <div id="z-histo" hidden>
         <div id="h-jours"></div>
+        <details id="h-mises"><summary id="m-titre">Choisir mes mises</summary><div class="mf"><label class="mt"><span>Tous les sites</span><input data-mise="" inputmode="decimal" autocomplete="off" placeholder="50" aria-label="Mise pour tous les sites, en euros"></label><div id="m-sites"></div><p class="petit"><span id="m-note"></span> <button id="m-raz" hidden>Enlever les mises</button></p></div></details>
         <div class="filtres"><input class="cherche" id="h-q" type="search" placeholder="Joueur, équipe, pari" aria-label="Chercher dans l'historique"><span id="h-sel"></span></div>
         <div class="boutons" id="h-sites" role="group" aria-label="Sites"></div>
         <div id="h-corps"></div>
@@ -342,6 +367,7 @@ td.g { color:var(--vert); font-weight:650; } td.p { color:var(--rouge); }
     </main>
   </div>
 </div>
+<dialog id="cal" aria-label="Calendrier des résultats"></dialog>
 <script>
 "use strict";
 const SOURCE = {"depot": "nelsonfut9-bot/objet", "branche": "cotes"};                       // null : cotes en direct du moteur ; sinon copie chiffree sur GitHub
@@ -730,6 +756,14 @@ const REGLES = 1798342380;                           // 27/12 4 h 33 : depuis, t
 const PMU = SITES.indexOf("PMU");
 const somme = l => l.reduce((a, b) => a + b, 0), virgule = (x, d = 2) => x.toFixed(d).replace(".", ",").replace("-", "−");
 const unites = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2).replace(".", ","), teinte = x => Math.abs(x) < 5e-3 ? "" : x > 0 ? "g" : "p";
+/* mises choisies par l'utilisateur, en euros : une pour tous les sites, et si besoin une autre par site. Aucune mise : une unite par pari. */
+let mises = Object.assign({tous: null, sites: {}}, memo.lire("err_mises", {}));
+const enEuros = () => mises.tous !== null || Object.keys(mises.sites).length > 0;
+const miseDe = x => enEuros() ? mises.sites[SITES[x[SI]]] ?? mises.tous ?? 0 : 1;      // site sans mise : pas compte dans le gain ni le ROI
+const gainDe = x => (x[GA] || 0) * miseDe(x);
+const monnaie = (x, d = Math.abs(x) >= 1000 ? 0 : 2) => Math.abs(x).toFixed(d).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + "\u00a0€";
+const argent = x => enEuros() ? (Math.abs(x) < 5e-3 ? "" : x > 0 ? "+" : "−") + monnaie(x) : unites(x);
+const roiTexte = m => m.n ? signePct(m.roi, Math.abs(m.roi) < .1 ? 1 : 0) : "–";
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const TRANCHES = {
   cote: [["Moins de 1,50", 0, 1.5], ["1,50 à 1,80", 1.5, 1.8], ["1,80 à 2,00", 1.8, 2], ["2,00 à 2,50", 2, 2.5], ["2,50 à 4,00", 2.5, 4], ["4,00 à 8,00", 4, 8], ["8,00 et plus", 8, 1e9]],
@@ -771,9 +805,9 @@ const resH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE
 const compte = x => !horsGain(x) && ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
 function mesureH(l) {
   const e = {g: 0, p: 0, r: 0, a: 0, s: 0, m: 0};
-  let u = 0, n = 0, c = 0;
-  for (const x of l) { e[etatH(x)]++; if (!horsGain(x)) c += x[CO]; if (compte(x)) { n++; u += x[GA] || 0; } }
-  return {...e, total: l.length, n, u, roi: n ? u / n : 0, taux: e.g + e.p ? e.g / (e.g + e.p) : null, cote: l.length > e.m ? c / (l.length - e.m) : 0};
+  let u = 0, n = 0, c = 0, mt = 0;
+  for (const x of l) { e[etatH(x)]++; if (!horsGain(x)) c += x[CO]; const y = compte(x) ? miseDe(x) : 0; if (y > 0) { n++; mt += y; u += (x[GA] || 0) * y; } }
+  return {...e, total: l.length, n, u, mise: mt, roi: mt ? u / mt : 0, taux: e.g + e.p ? e.g / (e.g + e.p) : null, cote: l.length > e.m ? c / (l.length - e.m) : 0};
 }
 const moitieH = l => { const t = l.map(x => x[TS]).filter(x => x !== null && x !== undefined).sort((a, b) => a - b); return t.length ? t[t.length >> 1] : null; };      // temps prenable d'une alerte sur deux
 const dure = s => s === null ? "–" : tenue(s >= 600 ? Math.round(s / 60) * 60 : s);
@@ -791,7 +825,7 @@ function nomJour(n, c) {
 }
 function fourchette(l) {                             // rendement a 95 % : on retire au hasard les matchs et joueurs (leurs paris gagnent ou perdent ensemble)
   const par = new Map(); let s = 7;
-  for (const x of l) if (compte(x)) { const k = x[MA] + (x[CP] === "NBA" ? x[PA].split(/ plus de | moins de /)[0] : ""), y = par.get(k) || [0, 0]; par.set(k, [y[0] + (x[GA] || 0), y[1] + 1]); }
+  for (const x of l) if (compte(x) && miseDe(x) > 0) { const k = x[MA] + (x[CP] === "NBA" ? x[PA].split(/ plus de | moins de /)[0] : ""), y = par.get(k) || [0, 0]; par.set(k, [y[0] + gainDe(x), y[1] + miseDe(x)]); }
   const v = [...par.values()], r = [], hasard = () => (s = s * 16807 % 2147483647) / 2147483647;
   if (v.length < 5) return null;
   for (let i = 0; i < 400; i++) { let a = 0, b = 0; for (let k = 0; k < v.length; k++) { const y = v[Math.floor(hasard() * v.length)]; a += y[0]; b += y[1]; } r.push(a / b); }
@@ -799,19 +833,19 @@ function fourchette(l) {                             // rendement a 95 % : on re
   return [r[10], r[389]];
 }
 function gains(l) {                                  // cumul, une unite sur chaque alerte reglee
-  const r = l.filter(compte);
+  const r = l.filter(x => compte(x) && miseDe(x) > 0);
   if (r.length < 5) return "";
   let s = 0;
-  const c = [[r[0][T], 0], ...r.map(x => [x[T], s += x[GA] || 0])], ys = c.map(x => x[1]), a = Math.min(0, ...ys), b = Math.max(0, ...ys), m = Math.max((b - a) * .1, .5), y0 = a - m, y1 = b + m, X = i => (i / (c.length - 1) * 1000).toFixed(1), Y = y => ((y1 - y) / (y1 - y0) * 100).toFixed(2), grad = graduations(y0, y1, 4);
-  traces.set("gains", {lire: x => { const i = Math.round(x * (c.length - 1)); return `<b>${unites(c[i][1])}</b> après ${pluriel(i, "pari")}<br>${quand(c[i][0])}`; }});
-  return `<h2>Gain cumulé</h2><p class="petit">Une unité jouée sur chaque pari, dans l'ordre où ils ont été proposés.</p><figure class="courbe large-c"><div class="trace" data-tr="gains" style="height:190px"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${grad.map(y => `<line class="${Math.abs(y) < 1e-9 ? "fin" : "gr"}" x1="0" x2="1000" y1="${Y(y)}" y2="${Y(y)}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="a" d="M${c.map((x, i) => `${X(i)} ${Y(x[1])}`).join("L")}" vector-effect="non-scaling-stroke"/></svg>${grad.map(y => `<span class="y" style="top:${Y(y)}%">${unites(y).replace(/,00$/, "")}</span>`).join("")}</div><div class="axe"><span>1er pari</span><span>${r.length}e pari</span></div></figure>`;
+  const c = [[r[0][T], 0], ...r.map(x => [x[T], s += gainDe(x)])], ys = c.map(x => x[1]), a = Math.min(0, ...ys), b = Math.max(0, ...ys), m = Math.max((b - a) * .1, .5), y0 = a - m, y1 = b + m, X = i => (i / (c.length - 1) * 1000).toFixed(1), Y = y => ((y1 - y) / (y1 - y0) * 100).toFixed(2), grad = graduations(y0, y1, 4);
+  traces.set("gains", {lire: x => { const i = Math.round(x * (c.length - 1)); return `<b>${argent(c[i][1])}</b> après ${pluriel(i, "pari")}<br>${quand(c[i][0])}`; }});
+  return `<h2>Gain cumulé</h2><p class="petit">${enEuros() ? "Avec tes mises" : "Une unité jouée sur chaque pari"}, dans l'ordre où ils ont été proposés.</p><figure class="courbe large-c"><div class="trace" data-tr="gains" style="height:190px"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${grad.map(y => `<line class="${Math.abs(y) < 1e-9 ? "fin" : "gr"}" x1="0" x2="1000" y1="${Y(y)}" y2="${Y(y)}" vector-effect="non-scaling-stroke"/>`).join("")}<path class="a" d="M${c.map((x, i) => `${X(i)} ${Y(x[1])}`).join("L")}" vector-effect="non-scaling-stroke"/></svg>${grad.map(y => `<span class="y" style="top:${Y(y)}%">${argent(y).replace(/,00(?=\D*$)/, "")}</span>`).join("")}</div><div class="axe"><span>1er pari</span><span>${r.length}e pari</span></div></figure>`;
 }
 const part = m => { const t = m.total || 1, b = (k, n) => n ? `<i class="${k}" style="flex:${n / t}"></i>` : ""; return `<span class="part" aria-hidden="true">${b("g", m.g)}${b("p", m.p)}${b("a", m.a + m.r + m.s + m.m)}</span>`; };
 function peindreCanauxH() {
   poser($("#canaux"), [["", "Tous les canaux"], ...H_CANAUX].map(([c, n]) => {
     const l = bilan ? filtrerH(c, {tout: 1}).filter(x => !rate(x)) : [], m = mesureH(l);
     if (!l.length && c && c !== hCanal) return "";
-    return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} sur ${m.g + m.p}` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${unites(m.u)}</b><small>${signePct(m.roi)}</small>` : ""}</span></a>`;
+    return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} sur ${m.g + m.p}` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${argent(m.u)}</b><small>ROI ${signePct(m.roi)}</small>` : ""}</span></a>`;
   }).join(""));
 }
 function peindreFiltresH() {
@@ -833,12 +867,12 @@ function peindreFiltresH() {
 }
 function ratesH(l) {                                 // paris que le bot n'a pas reussi a prendre, et ce qu'ils auraient fait
   const r = l.filter(rate), f = r.filter(x => resH(x) === "g" || resH(x) === "p"), g = f.filter(x => resH(x) === "g").length;
-  return `<div><span>Ratés</span><b>${r.length}</b><small>${f.length ? `${g} ${g > 1 ? "seraient passés" : "serait passé"}, ${unites(somme(f.map(x => x[GA] || 0)))}` : ""}</small></div>`;
+  return `<div><span>Ratés</span><b>${r.length}</b><small>${f.length ? `${g} ${g > 1 ? "seraient passés" : "serait passé"}, ${argent(somme(f.map(gainDe)))}` : ""}</small></div>`;
 }
 function chiffresH(l) {
   const m = mesureH(l), f = hVue === "rentable" ? fourchette(l) : null, c = (n, v, d, cl = "") => `<div><span>${n}</span><b class="${cl}">${v}</b><small>${d}</small></div>`;
   return `<div class="chiffres">${c("Proposés", m.total, "paris")}${c("Passés", m.g, m.taux === null ? "aucun résultat encore" : `${pct(m.taux, 0)} des paris finis`, m.g ? "g" : "")}${c("Perdus", m.p, "", m.p ? "p" : "")}${c("En attente", m.a, m.r + m.s ? `et ${pluriel(m.r + m.s, "annulé")} ou sans résultat` : "")}${
-    c("Gain", m.n ? unites(m.u) : "–", m.n ? `unités, soit ${signePct(m.roi, 1)}` : "", m.n ? teinte(m.u) : "")}${hCanal === "bot" ? ratesH(l) : c("Prenable", dure(moitieH(l)), "ou plus, une fois sur deux")}</div>${
+    c("Gain", m.n ? argent(m.u) : "–", m.n ? enEuros() ? `pour ${monnaie(m.mise, 0)} misés` : "unités (1 par pari)" : "", m.n ? teinte(m.u) : "")}${c("ROI", m.n ? signePct(m.roi, 1) : "–", m.n ? `sur ${pluriel(m.n, "pari")}` : "", m.n ? teinte(m.u) : "")}${hCanal === "bot" ? ratesH(l) : c("Prenable", dure(moitieH(l)), "ou plus, une fois sur deux")}</div>${
     f ? `<p class="petit note">Le vrai rendement est sans doute entre ${signePct(f[0])} et ${signePct(f[1])}. ${f[0] > 0 ? "Même le bas de cette fourchette est gagnant." : f[1] < 0 ? "Même le haut de cette fourchette est perdant." : "Tant que cette fourchette contient zéro, le résultat peut encore venir de la chance."}</p>` : ""}`;
 }
 const RES = {G: ["Passé", "g"], P: ["Perdu", "p"], R: ["Remboursé", ""], N: ["Annulé", ""], "G/2": ["À moitié passé", "g"], "P/2": ["À moitié perdu", "p"]};
@@ -904,9 +938,9 @@ function ligneH(x) {
   const pari = nba && !mid2 ? `<b>${esc(x[PA])}</b> ${esc(x[MT].toLowerCase())}` : x[PA] === x[MT] ? `<b>${esc(x[PA])}</b>` : /double/i.test(x[MT]) && x[SE] ? `<b>${esc(x[PA])}</b>, ${esc(x[MT].toLowerCase())}${x[SE] === "moins" ? " : non" : ""}` : `${esc(x[MT])}\u00a0: <b>${esc(x[PA])}</b>`;
   const notes = [hf.ordre === "m" ? "" : esc(x[MA]), qt, [1, 2, 4, 6, 7].includes(x[GE]) ? GENRES[x[GE]].replace(/ \(.*/, "").toLowerCase() : "", hf.lot === "d" && !x[EN] ? "pas envoyée à l'époque" : "", x[CA] === "bot" && x[BO].x ? "douteux" : "", nonPris ? `<b class="p">raté</b> : ${esc(x[BO].r)}` : ""].filter(Boolean).join(", ");
   const k = cleH(x), o = hDetails.has(k);
-  return `<div class="al${o ? " on" : ""}" role="button" tabindex="0" aria-expanded="${o}" data-al="${esc(k)}"><span class="h">${heure(x[T])}${hCanal && hCanal !== "super" ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${notes ? ", " : ""}<u>${o ? "fermer" : x[CA] === "bot" ? "voir le détail" : "voir l'alerte"}</u></small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="s">${x[TS] === null || x[TS] === undefined ? "" : `<b>${x[EST] ? "≈ " : ""}${tenue(x[TS])}</b><small>prenable</small>`}</span><span class="r"><b class="${nonPris ? "att" : quoi[1]}">${nonPris ? {g: "Serait passé", p: "Aurait perdu"}[e] || quoi[0] : quoi[0]}</b><small>${[!nonPris && compte(x) ? unites(x[GA] || 0) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>${o ? detailH(x, k) : ""}`;
+  return `<div class="al${o ? " on" : ""}" role="button" tabindex="0" aria-expanded="${o}" data-al="${esc(k)}"><span class="h">${heure(x[T])}${hCanal && hCanal !== "super" ? "" : signeH(x[CA])}</span><span class="e"><span class="q">${pari}</span><small>${notes}${notes ? ", " : ""}<u>${o ? "fermer" : x[CA] === "bot" ? "voir le détail" : "voir l'alerte"}</u></small></span><span class="k">${icSite(x[SI])}<b>${cote(x[CO])}</b><small>${SITES[x[SI]] || "?"}</small></span><span class="t"><b>${x[TR] ? pct(x[TR]) : x[VA] !== null ? signePct(x[VA]) : ""}</b><small>${x[TR] ? "TRJ" : x[VA] !== null ? "valeur" : ""}</small></span><span class="s">${x[TS] === null || x[TS] === undefined ? "" : `<b>${x[EST] ? "≈ " : ""}${tenue(x[TS])}</b><small>prenable</small>`}</span><span class="r"><b class="${nonPris ? "att" : quoi[1]}">${nonPris ? {g: "Serait passé", p: "Aurait perdu"}[e] || quoi[0] : quoi[0]}</b><small>${[!nonPris && compte(x) && miseDe(x) > 0 ? argent(gainDe(x)) : "", x[SC] && x[SC].length < 24 ? esc(x[SC]) : ""].filter(Boolean).join(", ")}</small></span></div>${o ? detailH(x, k) : ""}`;
 }
-const nombresH = (m, l) => `${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span>${hCanal === "bot" ? (n => `<span class="n" data-n="raté${n > 1 ? "s" : ""}">${n || "–"}</span>`)(l.filter(rate).length) : `<span class="n d" data-n="prenable">${dure(moitieH(l))}</span>`}<span class="n u ${teinte(m.u)}">${m.n ? unites(m.u) : "–"}</span>`;
+const nombresH = (m, l) => `${part(m)}<span class="n" data-n="proposé${m.total > 1 ? "s" : ""}">${m.total}</span><span class="n g" data-n="passé${m.g > 1 ? "s" : ""}">${m.g || "–"}</span><span class="n p" data-n="perdu${m.p > 1 ? "s" : ""}">${m.p || "–"}</span><span class="n" data-n="en attente">${m.a || "–"}</span>${hCanal === "bot" ? (n => `<span class="n" data-n="raté${n > 1 ? "s" : ""}">${n || "–"}</span>`)(l.filter(rate).length) : `<span class="n d" data-n="prenable">${dure(moitieH(l))}</span>`}<span class="n u ${teinte(m.u)}">${m.n ? argent(m.u) : "–"}</span><span class="n roi ${m.n ? teinte(m.u) : ""}" data-n="de ROI">${roiTexte(m)}</span>`;
 let logosM = new Map(), logosDe = null;
 function logosMatch(nom) {                           // logos des equipes, pris dans les fiches des derniers jours
   if (logosDe !== fil) { logosDe = fil; logosM = new Map(); for (const f of fil) if (f.b && f.dom && f.ext) logosM.set(`${f.dom} - ${f.ext}`, f.b); }
@@ -923,15 +957,48 @@ function matchsH(n, l) {                             // les matchs d'un jour ; u
 }
 const JCOURT = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 function peindreJoursH() {                           // choix du jour : les derniers, ou n'importe lequel avec le calendrier
-  const par = new Map(), auj = paris(maintenant() - 8 * 3600).n, iso = n => new Date(n * 864e5).toISOString().slice(0, 10), nba = nbaH(hCanal);
+  const par = new Map(), auj = paris(maintenant() - 8 * 3600).n, nba = nbaH(hCanal);
   for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
   const js = [...par.keys()].sort((a, b) => b - a), v = js.filter(n => n <= auj).slice(0, 21);
   if (hf.jour !== null && !v.includes(hf.jour)) v.unshift(hf.jour);
   const av = $(".semaine"), ou = av ? av.scrollLeft : 0;
-  poser($("#h-jours"), !js.length && hf.jour === null ? "" : `<div class="semaine" role="group" aria-label="Choisir un jour"><button data-date="" aria-pressed="${hf.jour === null}"><b>Tous</b><small>les jours</small></button><label><b>Calendrier</b><input type="date" id="h-date" aria-label="Choisir une date" value="${hf.jour === null ? "" : iso(hf.jour)}" min="${iso(js[js.length - 1] ?? auj)}" max="${iso(Math.max(auj, js[0] ?? auj))}"></label>${v.map(n => {
+  poser($("#h-jours"), !js.length && hf.jour === null ? "" : `<div class="semaine" role="group" aria-label="Choisir un jour"><button data-date="" aria-pressed="${hf.jour === null}"><b>Tous</b><small>les jours</small></button><button id="h-cal" aria-haspopup="dialog"><b>Calendrier</b><small>ROI par jour</small></button>${v.map(n => {
     const d = new Date(n * 864e5), m = mesureH(par.get(n) || []);
-    return `<button data-date="${n}" aria-pressed="${hf.jour === n}" title="${nomJour(n, hCanal)}"><b>${n === auj ? nba ? "Cette nuit" : "Aujourd'hui" : `${JCOURT[d.getUTCDay()]} ${d.getUTCDate()}`}</b><small class="${m.n ? teinte(m.u) : ""}">${m.n ? unites(m.u) : m.total ? "en attente" : "rien"}</small></button>`; }).join("")}</div>`);
+    return `<button data-date="${n}" aria-pressed="${hf.jour === n}" title="${nomJour(n, hCanal)}"><b>${n === auj ? nba ? "Cette nuit" : "Aujourd'hui" : `${JCOURT[d.getUTCDay()]} ${d.getUTCDate()}`}</b><small class="${m.n ? teinte(m.u) : ""}">${m.n ? `ROI ${roiTexte(m)}` : m.total ? "en attente" : "rien"}</small></button>`; }).join("")}</div>`);
   if (ou && $(".semaine")) $(".semaine").scrollLeft = ou;      // la bande des jours reste ou elle etait
+  if ($("#cal").open) peindreCal();
+}
+/* calendrier : un mois, le ROI de chaque jour ; un clic ouvre ce jour. Il suit le canal, les filtres et les mises. */
+let calMois = null;                                  // annee * 12 + mois
+function peindreCal() {
+  const par = new Map(), auj = paris(maintenant() - 8 * 3600).n, mois = n => { const d = new Date(n * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+  for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); if (n <= auj) par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
+  const ms = [...par.keys()].map(mois), a = Math.min(mois(auj), ...ms), b = mois(auj);
+  calMois = Math.max(a, Math.min(b, calMois ?? mois(hf.jour ?? auj)));
+  const an = Math.floor(calMois / 12), mo = calMois % 12, n1 = Date.UTC(an, mo, 1) / 864e5, nb = Date.UTC(an, mo + 1, 1) / 864e5 - n1, vide = (new Date(n1 * 864e5).getUTCDay() + 6) % 7;
+  const total = mesureH([...par].filter(([n]) => mois(n) === calMois).flatMap(x => x[1])), cases = [];
+  let bons = 0, finis = 0;
+  for (let i = 0; i < nb; i++) {
+    const n = n1 + i, l = par.get(n), m = l && mesureH(l), t = m && m.n ? teinte(m.u) || "z" : "";
+    if (t) { finis++; bons += t === "g"; }
+    const dit = m ? m.n ? `<span class="roi ${t}">${roiTexte(m)}</span><small>${argent(m.u)}</small>` : `<small>en attente</small>` : "";
+    cases.push(l ? `<button data-cal="${n}" class="${n === auj ? "auj" : ""}" aria-pressed="${hf.jour === n}" aria-label="${nomJour(n, hCanal)}${m.n ? `, ROI ${roiTexte(m)}, gain ${argent(m.u)}` : ", en attente"}"><b>${i + 1}</b>${dit}</button>` : `<span class="${n === auj ? "auj" : ""}"><b>${i + 1}</b></span>`);
+  }
+  const nom = MOIS[mo];
+  poser($("#cal"), `<div class="ct"><button data-mois="-1" aria-label="Mois précédent"${calMois <= a ? " disabled" : ""}>‹</button><div><h2>${nom[0].toUpperCase()}${nom.slice(1)} ${an}</h2><p class="${total.n ? teinte(total.u) : ""}">${total.n ? `ROI ${signePct(total.roi, 1)}, ${argent(total.u)}${enEuros() ? "" : " unités"}` : "Aucun résultat"}</p></div><button data-mois="1" aria-label="Mois suivant"${calMois >= b ? " disabled" : ""}>›</button></div>
+    <div class="cg">${["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"].map(j => `<i>${j}</i>`).join("")}${"<em></em>".repeat(vide)}${cases.join("")}</div>
+    <div class="cp"><span>${esc(nomH(hCanal))}${finis ? ` : ${pluriel(bons, "jour")} en bénéfice sur ${finis}` : ""}. ${nbaH(hCanal) || !hCanal ? "Un match de la nuit compte pour la veille au soir." : ""}</span><button data-fermer>Fermer</button></div>`);
+}
+/* mises : un champ pour tous les sites, et un par site */
+let misesDe = "";
+function peindreMises() {
+  const v = x => x === null || x === undefined ? "" : String(x).replace(".", ","), par = Object.entries(mises.sites);
+  poser($("#m-titre"), enEuros() ? `Mises : ${[mises.tous !== null ? `${monnaie(mises.tous, mises.tous % 1 ? 2 : 0)} ${par.length ? "par défaut" : "par pari"}` : "", ...par.map(([s, m]) => `${esc(s)} ${monnaie(m, m % 1 ? 2 : 0)}`)].filter(Boolean).join(", ")}` : "Choisir mes mises");
+  const sites = [...new Set(bilan.h.map(x => x[SI]))].filter(i => i >= 0 && SITES[i]).sort((a, b) => a - b), cle = sites.join();
+  if (cle !== misesDe) { misesDe = cle; $("#m-sites").innerHTML = sites.map(i => `<label>${ic(DOMAINES[i])}<span>${SITES[i]}</span><input data-mise="${esc(SITES[i])}" inputmode="decimal" autocomplete="off" aria-label="Mise chez ${esc(SITES[i])} en euros"></label>`).join(""); }
+  for (const i of $("#h-mises").querySelectorAll("input")) { if (i !== document.activeElement) i.value = v(i.dataset.mise === "" ? mises.tous : mises.sites[i.dataset.mise]); if (i.dataset.mise) i.placeholder = v(mises.tous) || "–"; }
+  $("#m-raz").hidden = !enEuros();
+  $("#m-note").textContent = mises.tous === null && par.length ? "Les sites sans mise ne comptent pas dans le gain ni le ROI." : "La mise d'un site remplace la mise générale. Vide : mise générale.";
 }
 function joursH(l) {
   const par = new Map();
@@ -939,7 +1006,7 @@ function joursH(l) {
   const auj = paris(maintenant() - 8 * 3600).n, venir = [...par].filter(x => x[0] > auj).sort((a, b) => a[0] - b[0]), passe = [...par].filter(x => x[0] <= auj).sort((a, b) => b[0] - a[0]);
   const cache = venir.length && passe.length && !hVenir, js = cache ? passe : [...venir, ...passe], cherche = hf.q && l.length <= 60;
   if (js.length === 1) hOuverts.add(js[0][0]);
-  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span>${hCanal === "bot" ? "<span>Ratés</span>" : '<span title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</span>'}<span>Gain</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir (${pluriel(somme(venir.map(x => x[1].length)), "pari")})`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
+  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span>${hCanal === "bot" ? "<span>Ratés</span>" : '<span title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</span>'}<span>Gain</span><span>ROI</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir (${pluriel(somme(venir.map(x => x[1].length)), "pari")})`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
     const m = mesureH(x), o = cherche || hOuverts.has(n), tout = hTous.has(n);
     let dedans = "";
     if (o) {
@@ -955,14 +1022,14 @@ function tableauH(titre, note, l, cle, lib, o = {}) {
   if (g.size < (o.min || 1)) return "";
   const L = [...g].map(([k, x]) => [k, mesureH(x), x]).filter(x => x[1].n).sort(o.ordre || (o.rang ? (a, b) => a[0] - b[0] : (a, b) => b[1].n - a[1].n)), v = hPlus.has(titre) ? L : L.slice(0, 12);
   if (!L.length) return "";
-  return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table class="rent"><thead><tr><th></th><th>Paris</th><th>Passés</th><th>Rendement</th><th>Gain</th><th title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</th><th>Cote moyenne</th></tr></thead><tbody>${v.map(([k, m, x]) => { const t = teinte(m.u), nom = lib(k);
-    return `<tr${m.n < 30 ? ' class="peu" title="Moins de 30 paris : trop peu pour conclure"' : ""}><td>${o.lien ? `<a href="${o.lien(k)}">${nom}</a>` : o.dim ? `<button data-dim="${o.dim}" data-v="${esc(k)}"${o.dim !== "site" && hf.dim[o.dim] === k ? ' aria-pressed="true"' : ""}>${nom}</button>` : nom}</td><td>${m.n}</td><td title="${m.g} sur ${m.g + m.p}">${m.taux === null ? "–" : pct(m.taux, 0)}</td><td class="${t}">${signePct(m.roi)}</td><td class="${t}">${unites(m.u)}</td><td>${dure(moitieH(x))}</td><td>${virgule(m.cote)}</td></tr>`; }).join("")}</tbody></table></div>${L.length > v.length ? `<button class="suite" data-plus="${esc(titre)}">Voir les ${L.length} lignes</button>` : ""}`;
+  return `<h2>${titre}</h2>${note ? `<p class="petit">${note}</p>` : ""}<div class="large"><table class="rent"><thead><tr><th></th><th>Paris</th><th>Passés</th><th>ROI</th><th>Gain</th><th title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</th><th>Cote moyenne</th></tr></thead><tbody>${v.map(([k, m, x]) => { const t = teinte(m.u), nom = lib(k);
+    return `<tr${m.n < 30 ? ' class="peu" title="Moins de 30 paris : trop peu pour conclure"' : ""}><td>${o.lien ? `<a href="${o.lien(k)}">${nom}</a>` : o.dim ? `<button data-dim="${o.dim}" data-v="${esc(k)}"${o.dim !== "site" && hf.dim[o.dim] === k ? ' aria-pressed="true"' : ""}>${nom}</button>` : nom}</td><td>${m.n}</td><td title="${m.g} sur ${m.g + m.p}">${m.taux === null ? "–" : pct(m.taux, 0)}</td><td class="${t}">${signePct(m.roi)}</td><td class="${t}">${argent(m.u)}</td><td>${dure(moitieH(x))}</td><td>${virgule(m.cote)}</td></tr>`; }).join("")}</tbody></table></div>${L.length > v.length ? `<button class="suite" data-plus="${esc(titre)}">Voir les ${L.length} lignes</button>` : ""}`;
 }
 function rentableH(l) {
   const nba = !hCanal || hCanal.startsWith("nba-"), fini = l.filter(compte);
   const duo = nba && hCanal ? tableauH("NBA : les trois canaux", "Avec les mêmes filtres partout, quand ils existent.", [...filtrerH("nba-avant", {dim: ["genre", "quart", "duree"]}), ...filtrerH("nba-live", {dim: ["genre", "quart", "duree"]}), ...filtrerH("nba-live-l", {dim: ["genre", "quart", "duree"]})], x => x[CA], c => nomH(c), {lien: c => `#/historique/${c}/rentable`, ordre: (a, b) => a[0] < b[0] ? -1 : 1}) : "";
   if (!fini.length) return `<p class="pas" style="padding-left:0">Aucun pari terminé avec ces choix.</p>${duo}`;
-  return `<p class="petit note">Une unité jouée sur chaque pari. Clique sur une ligne pour ne garder qu'elle et combiner les filtres. Les lignes grises ont moins de 30 paris : trop peu pour conclure.</p>
+  return `<p class="petit note">${enEuros() ? "Avec tes mises" : "Une unité jouée sur chaque pari"}. Clique sur une ligne pour ne garder qu'elle et combiner les filtres. Les lignes grises ont moins de 30 paris : trop peu pour conclure.</p>
     ${hCanal && hCanal !== "super" ? duo : tableauH("Canal", "", l, x => x[CA], c => `${signeH(c)}${esc(nomH(c))}`, {lien: c => `#/historique/${c}/rentable`})}${gains(l)}
     ${tableauH("Temps prenable", "Combien de temps le TRJ est resté à 102 % ou plus, même si les cotes montaient et descendaient.", l, tranche("prise", TS), i => TRANCHES.prise[i][0], {rang: 1})}
     ${Object.entries(DIMS).map(([k, D]) => tableauH(D.nom, D.note, l, D.cle, D.lib, {dim: k, rang: D.rang, min: k === "comp" || k === "genre" || k === "sens" ? 2 : 1})).join("")}`;
@@ -973,6 +1040,7 @@ function peindreHisto() {
   peindreCanauxH();
   if (!bilan || !bilan.h) { poser($("#h-corps"), `<p class="pas">Chargement de l'historique…</p>`); return; }
   peindreFiltresH();
+  peindreMises();
   if ($("#h-q").value !== hf.q) $("#h-q").value = hf.q;
   peindreJoursH();
   const l = filtrerH(hCanal), cle = hCanal + hVue;
@@ -1105,9 +1173,23 @@ $("#f-doute").addEventListener("change", e => douter(e.target.checked));
 $("#h-q").addEventListener("input", e => { hf.q = e.target.value; peindreHisto(); });
 $("#z-histo").addEventListener("change", e => {
   const i = e.target.id, v = e.target.value;
-  if (i === "h-prise") hf.prise = v; else if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v; else if (i === "h-min") hf.min = +v; else if (i === "h-date") hf.jour = v ? Math.round(Date.parse(v + "T00:00:00Z") / 864e5) : null;
+  if (i === "h-prise") hf.prise = v; else if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v; else if (i === "h-min") hf.min = +v; else if (e.target.dataset.mise !== undefined) return;
   else if (i.startsWith("d-")) { const k = i.slice(2); if (v === "") delete hf.dim[k]; else hf.dim[k] = DIMS[k].rang || k === "face" ? +v : v; } else return;
   noterH(); peindreHisto();
+});
+$("#h-mises").addEventListener("input", e => {
+  const s = e.target.dataset.mise, n = parseFloat(e.target.value.replace(/\s|€/g, "").replace(",", ".")), v = Number.isFinite(n) && n >= 0 ? Math.min(n, 1e6) : null;
+  if (s === undefined) return;
+  if (s === "") mises.tous = v; else if (v === null) delete mises.sites[s]; else mises.sites[s] = v;
+  memo.noter("err_mises", mises); peindreHisto();
+});
+$("#m-raz").addEventListener("click", e => { e.stopPropagation(); mises = {tous: null, sites: {}}; memo.noter("err_mises", mises); peindreHisto(); });
+$("#cal").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (e.target === $("#cal") || b && b.dataset.fermer !== undefined) { $("#cal").close(); return; }
+  if (!b) return;
+  if (b.dataset.mois) { calMois += +b.dataset.mois; peindreCal(); }
+  else if (b.dataset.cal) { hf.jour = +b.dataset.cal; hOuverts.add(hf.jour); $("#cal").close(); if (hVue !== "jours") location.hash = `#/historique${hCanal ? "/" + hCanal : ""}`; else peindreHisto(); $("#h-corps").scrollIntoView({block: "start"}); }
 });
 const ouvrirH = k => { hDetails.has(k) ? hDetails.delete(k) : hDetails.add(k); peindreHisto(); };
 $("#z-histo").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.al) { e.preventDefault(); ouvrirH(e.target.dataset.al); } });
@@ -1117,6 +1199,7 @@ $("#z-histo").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (b.id === "h-cal") { calMois = null; peindreCal(); $("#cal").showModal(); return; }
   if (d.site !== undefined) { const i = +d.site; hf.sites = hf.sites.includes(i) ? hf.sites.filter(x => x !== i) : [...hf.sites, i]; }
   else if (b.id === "h-raz") Object.assign(hf, structuredClone(VIDE));
   else if (d.jour) { const n = +d.jour; hOuverts.has(n) ? hOuverts.delete(n) : hOuverts.add(n); }
