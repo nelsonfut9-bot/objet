@@ -1147,7 +1147,7 @@ async function tourner() {
   enCours = true;
   try {
     if (maintenant() >= prochain.erreurs) { recevoir(await Cotes.erreurs(version)); prochain.erreurs = maintenant() + (SOURCE ? 60 : 3); }
-    if (vue !== "fil" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) { await lireL(b); bilan = b; } prochain.bilan = maintenant() + (SOURCE ? 120 : 60); }
+    if (vue !== "fil" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) { await lireL(b); bilan = b; } prochain.bilan = maintenant() + (SOURCE ? 30 : 60); }
     panne = "";
   } catch (e) {
     panne = e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : SOURCE ? "Pas de connexion. Nouvel essai automatique." : "Le site ne répond plus sur ce PC. Nouvel essai automatique.";
