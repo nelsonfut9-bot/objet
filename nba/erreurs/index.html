@@ -819,7 +819,7 @@ const moitieH = l => { const t = l.map(x => x[TS]).filter(x => x !== null && x !
 const dure = s => s === null ? "–" : tenue(s >= 600 ? Math.round(s / 60) * 60 : s);
 function filtrerH(c, sans = {}) {                    // sans : filtres laisses de cote (tableaux de comparaison, colonne de gauche)
   const q = plat(hf.q).split(/\s+/).filter(Boolean), auj = paris(maintenant() - 8 * 3600).n, d = Object.entries(hf.dim).filter(([k]) => !(sans.dim || []).includes(k)), du = jourIso(hf.du), au = jourIso(hf.au);
-  return bilan.h.filter(x => dansH(x, c) && (sans.lot || dansLot(x)) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
+  return bilan.h.filter(x => dansH(x, c) && (sans.lot || c === "nba-live-l" || dansLot(x)) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
     && (du === null || nuit(x) >= du) && (au === null || nuit(x) <= au)
     && (sans.tout || dansPrise(x) && (sans.jour || hf.jour === null || nuit(x) === hf.jour) && (sans.res || !hf.res || etatH(x) === hf.res) && (sans.site || !hf.sites.length || hf.sites.includes(x[SI])) && (!hf.min || x[TS] !== null && x[TS] >= hf.min)
       && d.every(([k, v]) => DIMS[k].cle(x) === v) && q.every(m => plat(`${x[MA]} ${x[PA]} ${x[MT]} ${x[CP]} ${SITES[x[SI]]}`).includes(m))));
