@@ -846,7 +846,7 @@ const part = m => { const t = m.total || 1, b = (k, n) => n ? `<i class="${k}" s
 function peindreCanauxH() {
   poser($("#canaux"), [["", "Tous les canaux"], ...H_CANAUX].map(([c, n]) => {
     const l = bilan ? filtrerH(c, {tout: 1}).filter(x => !nonPris(x)) : [], m = mesureH(l);
-    if (!l.length && c && c !== hCanal) return "";
+    if (!l.length && c && c !== hCanal && c !== "nba-live-l") return "";
     return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} sur ${m.g + m.p}` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${argent(m.u)}</b><small>ROI ${signePct(m.roi)}</small>` : ""}</span></a>`;
   }).join(""));
 }
@@ -1147,7 +1147,7 @@ async function tourner() {
   enCours = true;
   try {
     if (maintenant() >= prochain.erreurs) { recevoir(await Cotes.erreurs(version)); prochain.erreurs = maintenant() + (SOURCE ? 60 : 3); }
-    if (vue !== "fil" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) { await lireL(b); bilan = b; } prochain.bilan = maintenant() + (SOURCE ? 30 : 60); }
+    if (vue !== "fil" && maintenant() >= prochain.bilan) { const b = await Cotes.bilan(); if (b) { await lireL(b); bilan = b; } prochain.bilan = maintenant() + (SOURCE ? 120 : 60); }
     panne = "";
   } catch (e) {
     panne = e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : SOURCE ? "Pas de connexion. Nouvel essai automatique." : "Le site ne répond plus sur ce PC. Nouvel essai automatique.";
