@@ -212,6 +212,9 @@ a { color:inherit; }
 #z-histo { padding:0 14px 40px; max-width:1120px; }
 #z-histo .filtres { padding:0 0 8px; gap:8px; } #z-histo select { max-width:166px; } #z-histo select.mis { border-color:var(--encre); font-weight:620; }
 #h-sel { display:contents; }
+#h-sel .plage { display:inline-flex; align-items:center; gap:5px; flex:none; color:var(--gris); font-size:13px; }
+#h-sel .plage input { width:132px; padding:5px 6px; border:1px solid var(--trait); border-radius:4px; background:var(--papier); color:var(--encre); font:inherit; }
+#h-sel .plage button { padding:2px 6px; border:1px solid var(--trait); border-radius:4px; color:var(--gris); }
 .boutons, .rang { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
 .boutons { padding-bottom:12px; }
 .boutons button, .rang button { display:flex; align-items:center; gap:6px; padding:5px 10px 5px 7px; border:1px solid var(--trait); border-radius:4px; font-size:13.5px; color:var(--gris); }
@@ -797,11 +800,12 @@ const PRISES = [["", "Pris et ratés"], ["p", "Pris par le bot"], ["r", "Ratés 
 const nonPris = x => x[CA] === "bot" && !!x[BO].r, ecarte = x => nonPris(x) && !!x[BO].f, rate = x => nonPris(x) && !x[BO].f;      // ecarte : un reglage du bot n'en voulait pas
 const horsGain = x => nonPris(x) && hf.prise !== (ecarte(x) ? "f" : "r");      // un pari non pris ne compte dans le gain que si on ne regarde que ceux-la
 const dansPrise = x => x[CA] !== "bot" || (hf.prise === "f" ? ecarte(x) : !ecarte(x) && (!hf.prise || (hf.prise === "r") === rate(x)));
-const VIDE = {prise: "", min: 0, res: "", sites: [], q: "", jour: null, dim: {}};
-let hf = Object.assign({per: "0", lot: "r", ordre: "m"}, memo.lire("err_histo3", {}), structuredClone(VIDE)), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hMatchs = new Set(), hVenir = false, hJours = 30, hVu = "";
-const noterH = () => memo.noter("err_histo3", {per: hf.per, lot: hf.lot, ordre: hf.ordre});
+const VIDE = {prise: "", min: 0, res: "", sites: [], q: "", jour: null, du: "", au: "", dim: {}};
+let hf = Object.assign({per: "0", lot: "r", ordre: "m"}, structuredClone(VIDE), memo.lire("err_histo3", {})), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hMatchs = new Set(), hVenir = false, hJours = 30, hVu = "";
+const noterH = () => memo.noter("err_histo3", {per: hf.per, lot: hf.lot, ordre: hf.ordre, du: hf.du, au: hf.au});
 const nomH = c => c ? (H_CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les canaux", signeH = c => c === "bot" ? '<i class="em" aria-hidden="true">🤖</i>' : c ? signeCanal(c.startsWith("nba-") ? "nba" : c) : signeCanal("");
 const nuit = x => x[JR] ??= paris((x[FM] === "Long terme" ? x[T] : x[ST]) - 8 * 3600).n, JR = 27;      // jour du match (long terme : jour de l'alerte) ; la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
+const jourIso = s => /^\d{4}-\d\d-\d\d$/.test(s || "") ? Date.parse(s + "T00:00:00Z") / 864e5 : null;
 const etatH = x => horsGain(x) ? "m" : resH(x);
 const resH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE] === "P/2" ? "p" : x[RE] ? "r" : x[ST] < maintenant() - 86400 ? "s" : "a";      // r : rembourse ou joueur absent ; s : resultat introuvable
 const compte = x => !horsGain(x) && x[CO] !== null && ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
@@ -814,8 +818,9 @@ function mesureH(l) {
 const moitieH = l => { const t = l.map(x => x[TS]).filter(x => x !== null && x !== undefined).sort((a, b) => a - b); return t.length ? t[t.length >> 1] : null; };      // temps prenable d'une alerte sur deux
 const dure = s => s === null ? "–" : tenue(s >= 600 ? Math.round(s / 60) * 60 : s);
 function filtrerH(c, sans = {}) {                    // sans : filtres laisses de cote (tableaux de comparaison, colonne de gauche)
-  const q = plat(hf.q).split(/\s+/).filter(Boolean), auj = paris(maintenant() - 8 * 3600).n, d = Object.entries(hf.dim).filter(([k]) => !(sans.dim || []).includes(k));
+  const q = plat(hf.q).split(/\s+/).filter(Boolean), auj = paris(maintenant() - 8 * 3600).n, d = Object.entries(hf.dim).filter(([k]) => !(sans.dim || []).includes(k)), du = jourIso(hf.du), au = jourIso(hf.au);
   return bilan.h.filter(x => dansH(x, c) && (sans.lot || dansLot(x)) && (hf.per === "0" || (hf.per === "r" ? x[T] > REGLES : auj - nuit(x) < +hf.per))
+    && (du === null || nuit(x) >= du) && (au === null || nuit(x) <= au)
     && (sans.tout || dansPrise(x) && (sans.jour || hf.jour === null || nuit(x) === hf.jour) && (sans.res || !hf.res || etatH(x) === hf.res) && (sans.site || !hf.sites.length || hf.sites.includes(x[SI])) && (!hf.min || x[TS] !== null && x[TS] >= hf.min)
       && d.every(([k, v]) => DIMS[k].cle(x) === v) && q.every(m => plat(`${x[MA]} ${x[PA]} ${x[MT]} ${x[CP]} ${SITES[x[SI]]}`).includes(m))));
 }
@@ -863,8 +868,9 @@ function peindreFiltresH() {
   const sites = [...new Set(l.map(x => x[SI]))].filter(i => i >= 0).sort((a, b) => a - b), nba = !hCanal || hCanal.startsWith("nba-");
   if (!nba && hf.per === "r") hf.per = "0";
   hf.sites = hf.sites.filter(i => sites.includes(i));
-  const actifs = hf.q || hCanal === "bot" && hf.prise || hf.res || hf.min || hf.sites.length || hf.jour !== null || Object.keys(hf.dim).length;
-  poser($("#h-sel"), `${hCanal === "nba-live-l" ? "" : hCanal === "bot" ? sel("h-prise", PRISES, hf.prise, "Pris ou ratés") : sel("h-lot", LOTS, hf.lot, "Alertes")}${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${sel("h-res", ETATS, hf.res, "Résultat")}${sel("h-min", TENUES, String(hf.min), "Temps où l'alerte était prenable")}${listes}`);
+  const actifs = hf.q || hCanal === "bot" && hf.prise || hf.res || hf.min || hf.sites.length || hf.jour !== null || hf.du || hf.au || Object.keys(hf.dim).length;
+  const dates = `<span class="plage"><label for="h-du">Du</label><input id="h-du" type="date" value="${esc(hf.du || "")}" aria-label="Date de début"> <label for="h-au">au</label><input id="h-au" type="date" value="${esc(hf.au || "")}" aria-label="Date de fin">${hf.du || hf.au ? '<button id="h-plage-raz" type="button" title="Effacer la période" aria-label="Effacer la période">×</button>' : ""}</span>`;
+  poser($("#h-sel"), `${hCanal === "nba-live-l" ? "" : hCanal === "bot" ? sel("h-prise", PRISES, hf.prise, "Pris ou ratés") : sel("h-lot", LOTS, hf.lot, "Alertes")}${sel("h-per", PERIODES.filter(p => p[0] !== "r" || nba), hf.per, "Période")}${dates}${sel("h-res", ETATS, hf.res, "Résultat")}${sel("h-min", TENUES, String(hf.min), "Temps où l'alerte était prenable")}${listes}`);
   poser($("#h-sites"), sites.length < 2 ? "" : sites.map(i => `<button data-site="${i}" aria-pressed="${hf.sites.includes(i)}">${ic(DOMAINES[i])}${SITES[i]}</button>`).join("") + (actifs ? `<button id="h-raz">Effacer les filtres</button>` : ""));
 }
 function ratesH(l) {                                 // paris que le bot n'a pas reussi a prendre, et ce qu'ils auraient fait
@@ -1175,7 +1181,7 @@ $("#f-doute").addEventListener("change", e => douter(e.target.checked));
 $("#h-q").addEventListener("input", e => { hf.q = e.target.value; peindreHisto(); });
 $("#z-histo").addEventListener("change", e => {
   const i = e.target.id, v = e.target.value;
-  if (i === "h-prise") hf.prise = v; else if (i === "h-per") hf.per = v; else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v; else if (i === "h-min") hf.min = +v; else if (e.target.dataset.mise !== undefined) return;
+  if (i === "h-prise") hf.prise = v; else if (i === "h-per") { hf.per = v; if (v !== "0") hf.du = hf.au = ""; } else if (i === "h-du" || i === "h-au") { hf[i === "h-du" ? "du" : "au"] = v; hf.jour = null; hf.per = "0"; if (hf.du && hf.au && hf.du > hf.au) [hf.du, hf.au] = [hf.au, hf.du]; } else if (i === "h-res") hf.res = v; else if (i === "h-lot") hf.lot = v; else if (i === "h-min") hf.min = +v; else if (e.target.dataset.mise !== undefined) return;
   else if (i.startsWith("d-")) { const k = i.slice(2); if (v === "") delete hf.dim[k]; else hf.dim[k] = DIMS[k].rang || k === "face" ? +v : v; } else return;
   noterH(); peindreHisto();
 });
@@ -1203,6 +1209,7 @@ $("#z-histo").addEventListener("click", e => {
   const d = b.dataset;
   if (b.id === "h-cal") { calMois = null; peindreCal(); $("#cal").showModal(); return; }
   if (d.site !== undefined) { const i = +d.site; hf.sites = hf.sites.includes(i) ? hf.sites.filter(x => x !== i) : [...hf.sites, i]; }
+  else if (b.id === "h-plage-raz") { hf.du = hf.au = ""; }
   else if (b.id === "h-raz") Object.assign(hf, structuredClone(VIDE));
   else if (d.jour) { const n = +d.jour; hOuverts.has(n) ? hOuverts.delete(n) : hOuverts.add(n); }
   else if (d.date !== undefined) { hf.jour = d.date === "" || hf.jour === +d.date ? null : +d.date; }
