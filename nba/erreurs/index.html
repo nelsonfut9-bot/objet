@@ -753,6 +753,7 @@ function peindreFronton() {
 /* ------------------------------------------------------------------ historique : ce qui a ete propose, canal par canal, et ce qui est passe. Ligne : voir historique.py */
 const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21, OK = 22, TS = 23, EST = 24, SU = 25, BO = 26;
 const nbaH = c => c.startsWith("nba-") || c === "bot";
+const sansFuturH = c => c === "nba-live" || c === "nba-live-l" || c === "bot";
 const dansH = (x, c) => !c ? x[CA] !== "bot" && x[CA] !== "nba-live-l" : (c === "super" ? x[SU] === 1 : x[CA] === c);
 const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA Live N", "NBA"], ["nba-live-l", "NBA Live L", "NBA"], ...CANAUX.slice(1), ["bot", "Bot (simulation)", ""]];      // NBA Live N : nos alertes ; NBA Live L : celles du canal Telegram « Grosses Alertes NBA Live » ; bot : paris simules. Les deux derniers sont hors de « Tous les canaux »
 const REGLES = 1798342380;                           // 27/12 4 h 33 : depuis, toutes les alertes NBA suivent exactement les regles d'aujourd'hui
@@ -966,7 +967,7 @@ function matchsH(n, l) {                             // les matchs d'un jour ; u
   const par = new Map();
   for (const x of l) par.has(x[MA]) ? par.get(x[MA]).push(x) : par.set(x[MA], [x]);
   const horaires = new Map();
-  if (nbaH(hCanal) && !hf.q) for (const m of matchsCalendrierH(n)) {
+  if (nbaH(hCanal) && hCanal !== "bot" && !hf.q && par.size) for (const m of matchsCalendrierH(n)) {
     const nom = [...par.keys()].find(k => cleMatchH(k) === cleMatchH(m[1])) || m[1];
     if (!par.has(nom)) par.set(nom, []);
     horaires.set(nom, m[0]);
@@ -981,10 +982,10 @@ function matchsH(n, l) {                             // les matchs d'un jour ; u
 const JCOURT = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 function peindreJoursH() {                           // choix du jour : les derniers, ou n'importe lequel avec le calendrier
   const par = new Map(), matchsParJour = new Map(), auj = paris(maintenant() - 8 * 3600).n, nba = nbaH(hCanal);
-  for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
-  if (nba && !hf.q) for (const m of bilan.matchs || []) {
+  for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); if (sansFuturH(hCanal) && n > auj) continue; par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
+  if (nba && hCanal !== "bot" && !hf.q) for (const m of bilan.matchs || []) {
     const n = nuitCalendrierH(m);
-    if (!dansPeriodeCalendrierH(n, m[0])) continue;
+    if (n > auj || !par.has(n) || !dansPeriodeCalendrierH(n, m[0])) continue;
     matchsParJour.set(n, (matchsParJour.get(n) || 0) + 1);
     if (!par.has(n)) par.set(n, []);
   }
@@ -1003,9 +1004,9 @@ let calMois = null;                                  // annee * 12 + mois
 function peindreCal() {
   const par = new Map(), matchsParJour = new Map(), auj = paris(maintenant() - 8 * 3600).n, mois = n => { const d = new Date(n * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
   for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); if (n <= auj) par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
-  if (nbaH(hCanal) && !hf.q) for (const m of bilan.matchs || []) {
+  if (nbaH(hCanal) && hCanal !== "bot" && !hf.q) for (const m of bilan.matchs || []) {
     const n = nuitCalendrierH(m);
-    if (!dansPeriodeCalendrierH(n, m[0])) continue;
+    if (n > auj || !par.has(n) || !dansPeriodeCalendrierH(n, m[0])) continue;
     matchsParJour.set(n, (matchsParJour.get(n) || 0) + 1);
     if (!par.has(n)) par.set(n, []);
   }
@@ -1038,9 +1039,9 @@ function peindreMises() {
 }
 function joursH(l) {
   const par = new Map();
-  for (const x of l) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
-  if (nbaH(hCanal) && !hf.q) for (const m of bilan.matchs || []) { const n = nuitCalendrierH(m); if (dansPeriodeCalendrierH(n, m[0]) && !par.has(n)) par.set(n, []); }
-  const auj = paris(maintenant() - 8 * 3600).n, venir = [...par].filter(x => x[0] > auj).sort((a, b) => a[0] - b[0]), passe = [...par].filter(x => x[0] <= auj).sort((a, b) => b[0] - a[0]);
+  const auj = paris(maintenant() - 8 * 3600).n;
+  for (const x of l) { const n = nuit(x); if (sansFuturH(hCanal) && n > auj) continue; par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
+  const venir = [...par].filter(x => x[0] > auj).sort((a, b) => a[0] - b[0]), passe = [...par].filter(x => x[0] <= auj).sort((a, b) => b[0] - a[0]);
   const cache = venir.length && passe.length && !hVenir, js = cache ? passe : [...venir, ...passe], cherche = hf.q && l.length <= 60;
   if (js.length === 1) hOuverts.add(js[0][0]);
   return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span>${hCanal === "bot" ? "<span>Ratés</span>" : '<span title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</span>'}<span>Gain</span><span>ROI</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir${somme(venir.map(x => x[1].length)) ? ` (${pluriel(somme(venir.map(x => x[1].length)), "pari")})` : ""}`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
@@ -1081,9 +1082,8 @@ function peindreHisto() {
   if ($("#h-q").value !== hf.q) $("#h-q").value = hf.q;
   peindreJoursH();
   const l = filtrerH(hCanal), cle = hCanal + hVue;
-  const agenda = nbaH(hCanal) && !hf.q && (bilan.matchs || []).some(m => dansPeriodeCalendrierH(nuitCalendrierH(m), m[0]));
-  if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size) { const auj = paris(maintenant() - 8 * 3600).n, js = [...l.map(nuit), ...(nbaH(hCanal) && !hf.q ? (bilan.matchs || []).filter(m => dansPeriodeCalendrierH(nuitCalendrierH(m), m[0])).map(nuitCalendrierH) : [])], passe = js.filter(n => n <= auj); if (js.length) hOuverts.add(passe.length ? Math.max(...passe) : Math.min(...js)); } const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
-  if (!l.length && !agenda) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
+  if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size) { const auj = paris(maintenant() - 8 * 3600).n, js = l.map(nuit).filter(n => !sansFuturH(hCanal) || n <= auj), passe = js.filter(n => n <= auj); if (js.length) hOuverts.add(passe.length ? Math.max(...passe) : Math.min(...js)); } const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
+  if (!l.length) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
   const vieux = hf.lot === "r" || hf.lot === "s" ? filtrerH(hCanal, {lot: 1}).filter(x => x[EN] && !dansLot(x)).length : 0;
   const lot = hCanal === "nba-live-l" ? `<p class="petit note">Toutes les alertes du canal Telegram « Grosses Alertes NBA Live » depuis le 20 octobre, à la cote de leur première alerte. Le gain suppose tous les paris pris à cette cote : ce n'est pas un gain réel. Elles ne comptent pas dans « Tous les canaux ».</p>` : hCanal === "bot" ? `<p class="petit note">${hf.prise === "f" ? "Paris que tes réglages demandent au bot de laisser passer : le gain affiché est celui qu'ils auraient fait." : hf.prise === "r" ? "Paris que le bot n'a pas réussi à prendre : le gain affiché est celui qu'ils auraient fait." : "Paris simulés à partir des alertes réellement traitées par le bot. Quand il ne tournait pas, il n'y a pas de simulation pour ces alertes. Les ratés sont affichés, mais ne comptent ni dans le gain ni dans les passés et perdus."} Rien de tout ça ne compte dans « Tous les canaux ».</p>` : hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal === "nba-avant" ? ", surtout parce qu'elles sont parties après le coup d'envoi" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
   const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button></div>` : "";
@@ -1151,7 +1151,7 @@ function aller() {
     if (vue === "histo") {
       const c = p[1] === "nba" ? "nba-avant" : H_CANAUX.some(x => x[0] === p[1]) ? p[1] : "";
       hVue = p.includes("rentable") ? "rentable" : "jours";
-      if (c !== hCanal) { hCanal = c; hOuverts.clear(); hTous.clear(); hVu = ""; }
+      if (c !== hCanal) { hCanal = c; if (sansFuturH(c)) { hf.jour = null; hf.du = hf.au = ""; noterH(); } hOuverts.clear(); hTous.clear(); hVenir = false; hVu = ""; }
     } else canal = CANAUX.some(x => x[0] === p[0]) ? p[0] : "";
   }
   if (canal !== avant || !tVu) { vuAvant = canal ? vus[canal] || vus[""] : vus[""]; tVu = Date.now(); if (!cible) plusLoin = 60; }
