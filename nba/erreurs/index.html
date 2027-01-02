@@ -474,8 +474,9 @@ const EnLigne = {
     } catch (e) {}
   },
   async octets(nom) {
-    let r = await fetch(`https://raw.githubusercontent.com/${SOURCE.depot}/${this.sha || SOURCE.branche}/${nom}`);
-    if (r.status === 404 && this.sha) r = await fetch(`https://raw.githubusercontent.com/${SOURCE.depot}/${SOURCE.branche}/${nom}`, {cache: "no-store"});
+    const cache = `v=${this.sha || Date.now()}`;            // GitHub raw cache la branche : la version ou un numero aleatoire force le nouveau fichier
+    let r = await fetch(`https://raw.githubusercontent.com/${SOURCE.depot}/${this.sha || SOURCE.branche}/${nom}?${cache}`, {cache: "no-store"});
+    if (r.status === 404 && this.sha) r = await fetch(`https://raw.githubusercontent.com/${SOURCE.depot}/${SOURCE.branche}/${nom}?v=${Date.now()}`, {cache: "no-store"});
     if (r.status === 404) return null;
     if (!r.ok) throw new Error("La copie en ligne ne répond pas. Nouvel essai dans une minute.");
     return r.text();
