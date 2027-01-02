@@ -806,6 +806,14 @@ const noterH = () => memo.noter("err_histo3", {per: hf.per, lot: hf.lot, ordre: 
 const nomH = c => c ? (H_CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les canaux", signeH = c => c === "bot" ? '<i class="em" aria-hidden="true">🤖</i>' : c ? signeCanal(c.startsWith("nba-") ? "nba" : c) : signeCanal("");
 const nuit = x => x[JR] ??= paris((x[FM] === "Long terme" ? x[T] : x[ST]) - 8 * 3600).n, JR = 27;      // jour du match (long terme : jour de l'alerte) ; la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
 const jourIso = s => /^\d{4}-\d\d-\d\d$/.test(s || "") ? Date.parse(s + "T00:00:00Z") / 864e5 : null;
+const nuitCalendrierH = m => paris(m[0] - 8 * 3600).n;
+const cleMatchH = nom => nom.split(" - ").map(e => { const mots = plat(e).split(" "); return mots[mots.length - 1]; }).sort().join("|");
+function dansPeriodeCalendrierH(jour, debut) {
+  const auj = paris(maintenant() - 8 * 3600).n, du = jourIso(hf.du), au = jourIso(hf.au);
+  return (hf.per === "0" || (hf.per === "r" ? debut > REGLES : auj - jour < +hf.per))
+    && (du === null || jour >= du) && (au === null || jour <= au);
+}
+const matchsCalendrierH = jour => (bilan && bilan.matchs || []).filter(m => nuitCalendrierH(m) === jour);
 const etatH = x => horsGain(x) ? "m" : resH(x);
 const resH = x => x[RE] === "G" || x[RE] === "G/2" ? "g" : x[RE] === "P" || x[RE] === "P/2" ? "p" : x[RE] ? "r" : x[ST] < maintenant() - 86400 ? "s" : "a";      // r : rembourse ou joueur absent ; s : resultat introuvable
 const compte = x => !horsGain(x) && x[CO] !== null && ["G", "P", "R", "G/2", "P/2"].includes(x[RE]);
@@ -957,30 +965,50 @@ function logosMatch(nom) {                           // logos des equipes, pris 
 function matchsH(n, l) {                             // les matchs d'un jour ; un clic ouvre tous les paris du match
   const par = new Map();
   for (const x of l) par.has(x[MA]) ? par.get(x[MA]).push(x) : par.set(x[MA], [x]);
-  const debut = x => Math.min(...x.map(y => y[ST])), M = [...par].sort((a, b) => debut(a[1]) - debut(b[1]) || (a[0] < b[0] ? -1 : 1)), v = hTous.has(n) ? M : M.slice(0, 60), seul = M.length === 1 || hf.q && l.length <= 40;
+  const horaires = new Map();
+  if (nbaH(hCanal) && !hf.q) for (const m of matchsCalendrierH(n)) {
+    const nom = [...par.keys()].find(k => cleMatchH(k) === cleMatchH(m[1])) || m[1];
+    if (!par.has(nom)) par.set(nom, []);
+    horaires.set(nom, m[0]);
+  }
+  const debut = (nom, x) => x.length ? Math.min(...x.map(y => y[ST])) : horaires.get(nom) ?? Infinity;
+  const M = [...par].sort((a, b) => debut(a[0], a[1]) - debut(b[0], b[1]) || (a[0] < b[0] ? -1 : 1)), v = hTous.has(n) ? M : M.slice(0, 60), seul = M.length === 1 || hf.q && l.length <= 40;
   return `<div class="ms">${v.map(([nom, x]) => {
-    const k = n + "|" + nom, o = seul ? !hMatchs.has("-" + k) : hMatchs.has(k), [b0, b1] = logosMatch(nom), i = nom.indexOf(" - "), d = debut(x), long = d > maintenant() + 20 * 86400;
-    return `<div class="jr mr${o ? " on" : ""}"><button data-match="${esc(seul ? "-" + k : k)}" aria-expanded="${o}"><span class="nm">${i > 0 ? `${ic(b0)}${esc(nom.slice(0, i))} – ${ic(b1)}${esc(nom.slice(i + 3))}` : esc(nom)}<small>${long || i < 0 ? "long terme" : paris(d - 8 * 3600).n === n ? heure(d) : quand(d)}</small></span>${nombresH(mesureH(x), x)}</button>${o ? `<div class="als">${x.map(ligneH).join("")}</div>` : ""}</div>`;
+    const k = n + "|" + nom, o = seul ? !hMatchs.has("-" + k) : hMatchs.has(k), [b0, b1] = logosMatch(nom), i = nom.indexOf(" - "), d = debut(nom, x), long = d > maintenant() + 20 * 86400;
+    return `<div class="jr mr${o ? " on" : ""}"><button data-match="${esc(seul ? "-" + k : k)}" aria-expanded="${o}"><span class="nm">${i > 0 ? `${b0 ? ic(b0) : ""}${esc(nom.slice(0, i))} – ${b1 ? ic(b1) : ""}${esc(nom.slice(i + 3))}` : esc(nom)}<small>${long || i < 0 ? "long terme" : `${heure(d)}${x.length ? "" : " · au programme"}`}</small></span>${nombresH(mesureH(x), x)}</button>${o ? `<div class="als">${x.length ? x.map(ligneH).join("") : '<p class="petit note">Match au programme. Aucune alerte de ce canal n’est enregistrée ici.</p>'}</div>` : ""}</div>`;
   }).join("")}${M.length > v.length ? `<button class="suite" data-tous="${n}">Voir les ${M.length} matchs de ce jour</button>` : ""}</div>`;
 }
 const JCOURT = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 function peindreJoursH() {                           // choix du jour : les derniers, ou n'importe lequel avec le calendrier
-  const par = new Map(), auj = paris(maintenant() - 8 * 3600).n, nba = nbaH(hCanal);
+  const par = new Map(), matchsParJour = new Map(), auj = paris(maintenant() - 8 * 3600).n, nba = nbaH(hCanal);
   for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
-  const js = [...par.keys()].sort((a, b) => b - a), v = js.filter(n => n <= auj).slice(0, 21);
+  if (nba && !hf.q) for (const m of bilan.matchs || []) {
+    const n = nuitCalendrierH(m);
+    if (!dansPeriodeCalendrierH(n, m[0])) continue;
+    matchsParJour.set(n, (matchsParJour.get(n) || 0) + 1);
+    if (!par.has(n)) par.set(n, []);
+  }
+  const js = [...par.keys()].sort((a, b) => b - a), v = [...js.filter(n => n > auj).sort((a, b) => a - b).slice(0, 7), ...js.filter(n => n <= auj).slice(0, 14)];
   if (hf.jour !== null && !v.includes(hf.jour)) v.unshift(hf.jour);
   const av = $(".semaine"), ou = av ? av.scrollLeft : 0;
   poser($("#h-jours"), !js.length && hf.jour === null ? "" : `<div class="semaine" role="group" aria-label="Choisir un jour"><button data-date="" aria-pressed="${hf.jour === null}"><b>Tous</b><small>les jours</small></button><button id="h-cal" aria-haspopup="dialog"><b>Calendrier</b><small>ROI par jour</small></button>${v.map(n => {
     const d = new Date(n * 864e5), m = mesureH(par.get(n) || []);
-    return `<button data-date="${n}" aria-pressed="${hf.jour === n}" title="${nomJour(n, hCanal)}"><b>${n === auj ? nba ? "Cette nuit" : "Aujourd'hui" : `${JCOURT[d.getUTCDay()]} ${d.getUTCDate()}`}</b><small class="${m.n ? teinte(m.u) : ""}">${m.n ? `ROI ${roiTexte(m)}` : m.total ? "en attente" : "rien"}</small></button>`; }).join("")}</div>`);
+    const total = matchsParJour.get(n) || 0;
+    return `<button data-date="${n}" aria-pressed="${hf.jour === n}" title="${nomJour(n, hCanal)}"><b>${n === auj ? nba ? "Cette nuit" : "Aujourd'hui" : `${JCOURT[d.getUTCDay()]} ${d.getUTCDate()}`}</b><small class="${m.n ? teinte(m.u) : ""}">${m.n ? `ROI ${roiTexte(m)}` : m.total ? "en attente" : total ? `${total} matchs` : "rien"}</small></button>`; }).join("")}</div>`);
   if (ou && $(".semaine")) $(".semaine").scrollLeft = ou;      // la bande des jours reste ou elle etait
   if ($("#cal").open) peindreCal();
 }
 /* calendrier : un mois, le ROI de chaque jour ; un clic ouvre ce jour. Il suit le canal, les filtres et les mises. */
 let calMois = null;                                  // annee * 12 + mois
 function peindreCal() {
-  const par = new Map(), auj = paris(maintenant() - 8 * 3600).n, mois = n => { const d = new Date(n * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+  const par = new Map(), matchsParJour = new Map(), auj = paris(maintenant() - 8 * 3600).n, mois = n => { const d = new Date(n * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
   for (const x of filtrerH(hCanal, {jour: 1})) { const n = nuit(x); if (n <= auj) par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
+  if (nbaH(hCanal) && !hf.q) for (const m of bilan.matchs || []) {
+    const n = nuitCalendrierH(m);
+    if (!dansPeriodeCalendrierH(n, m[0])) continue;
+    matchsParJour.set(n, (matchsParJour.get(n) || 0) + 1);
+    if (!par.has(n)) par.set(n, []);
+  }
   const ms = [...par.keys()].map(mois), a = Math.min(mois(auj), ...ms), b = mois(auj);
   calMois = Math.max(a, Math.min(b, calMois ?? mois(hf.jour ?? auj)));
   const an = Math.floor(calMois / 12), mo = calMois % 12, n1 = Date.UTC(an, mo, 1) / 864e5, nb = Date.UTC(an, mo + 1, 1) / 864e5 - n1, vide = (new Date(n1 * 864e5).getUTCDay() + 6) % 7;
@@ -989,8 +1017,8 @@ function peindreCal() {
   for (let i = 0; i < nb; i++) {
     const n = n1 + i, l = par.get(n), m = l && mesureH(l), t = m && m.n ? teinte(m.u) || "z" : "";
     if (t) { finis++; bons += t === "g"; }
-    const dit = m ? m.n ? `<span class="roi ${t}">${roiTexte(m)}</span><small>${argent(m.u)}</small>` : `<small>en attente</small>` : "";
-    cases.push(l ? `<button data-cal="${n}" class="${n === auj ? "auj" : ""}" aria-pressed="${hf.jour === n}" aria-label="${nomJour(n, hCanal)}${m.n ? `, ROI ${roiTexte(m)}, gain ${argent(m.u)}` : ", en attente"}"><b>${i + 1}</b>${dit}</button>` : `<span class="${n === auj ? "auj" : ""}"><b>${i + 1}</b></span>`);
+    const dit = m ? m.n ? `<span class="roi ${t}">${roiTexte(m)}</span><small>${argent(m.u)}</small>` : l.length ? `<small>en attente</small>` : matchsParJour.get(n) ? `<small>${matchsParJour.get(n)} matchs</small>` : "" : "";
+    cases.push(l ? `<button data-cal="${n}" class="${n === auj ? "auj" : ""}" aria-pressed="${hf.jour === n}" aria-label="${nomJour(n, hCanal)}${m.n ? `, ROI ${roiTexte(m)}, gain ${argent(m.u)}` : matchsParJour.get(n) ? `, ${matchsParJour.get(n)} matchs au programme` : ", en attente"}"><b>${i + 1}</b>${dit}</button>` : `<span class="${n === auj ? "auj" : ""}"><b>${i + 1}</b></span>`);
   }
   const nom = MOIS[mo];
   poser($("#cal"), `<div class="ct"><button data-mois="-1" aria-label="Mois précédent"${calMois <= a ? " disabled" : ""}>‹</button><div><h2>${nom[0].toUpperCase()}${nom.slice(1)} ${an}</h2><p class="${total.n ? teinte(total.u) : ""}">${total.n ? `ROI ${signePct(total.roi, 1)}, ${argent(total.u)}${enEuros() ? "" : " unités"}` : "Aucun résultat"}</p></div><button data-mois="1" aria-label="Mois suivant"${calMois >= b ? " disabled" : ""}>›</button></div>
@@ -1011,10 +1039,11 @@ function peindreMises() {
 function joursH(l) {
   const par = new Map();
   for (const x of l) { const n = nuit(x); par.has(n) ? par.get(n).push(x) : par.set(n, [x]); }
+  if (nbaH(hCanal) && !hf.q) for (const m of bilan.matchs || []) { const n = nuitCalendrierH(m); if (dansPeriodeCalendrierH(n, m[0]) && !par.has(n)) par.set(n, []); }
   const auj = paris(maintenant() - 8 * 3600).n, venir = [...par].filter(x => x[0] > auj).sort((a, b) => a[0] - b[0]), passe = [...par].filter(x => x[0] <= auj).sort((a, b) => b[0] - a[0]);
   const cache = venir.length && passe.length && !hVenir, js = cache ? passe : [...venir, ...passe], cherche = hf.q && l.length <= 60;
   if (js.length === 1) hOuverts.add(js[0][0]);
-  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span>${hCanal === "bot" ? "<span>Ratés</span>" : '<span title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</span>'}<span>Gain</span><span>ROI</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir (${pluriel(somme(venir.map(x => x[1].length)), "pari")})`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
+  return `<div class="jours"><div class="jt"><span></span><span></span><span>Proposés</span><span>Passés</span><span>Perdus</span><span>En attente</span>${hCanal === "bot" ? "<span>Ratés</span>" : '<span title="Temps où le TRJ est resté à 102 % ou plus, pour une alerte sur deux">Prenable</span>'}<span>Gain</span><span>ROI</span></div>${venir.length && passe.length ? `<button class="suite" id="h-venir">${hVenir ? "Cacher les jours à venir" : `Voir aussi les jours à venir${somme(venir.map(x => x[1].length)) ? ` (${pluriel(somme(venir.map(x => x[1].length)), "pari")})` : ""}`}</button>` : ""}${js.slice(0, hJours).map(([n, x]) => {
     const m = mesureH(x), o = cherche || hOuverts.has(n), tout = hTous.has(n);
     let dedans = "";
     if (o) {
@@ -1052,8 +1081,9 @@ function peindreHisto() {
   if ($("#h-q").value !== hf.q) $("#h-q").value = hf.q;
   peindreJoursH();
   const l = filtrerH(hCanal), cle = hCanal + hVue;
-  if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size && l.length) { const auj = paris(maintenant() - 8 * 3600).n, js = l.map(nuit).filter(n => n <= auj); hOuverts.add(js.length ? js.reduce((a, b) => Math.max(a, b)) : l.map(nuit).reduce((a, b) => Math.min(a, b))); } const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
-  if (!l.length) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
+  const agenda = nbaH(hCanal) && !hf.q && (bilan.matchs || []).some(m => dansPeriodeCalendrierH(nuitCalendrierH(m), m[0]));
+  if (hVu !== cle) { hVu = cle; hJours = 30; if (!hOuverts.size) { const auj = paris(maintenant() - 8 * 3600).n, js = [...l.map(nuit), ...(nbaH(hCanal) && !hf.q ? (bilan.matchs || []).filter(m => dansPeriodeCalendrierH(nuitCalendrierH(m), m[0])).map(nuitCalendrierH) : [])], passe = js.filter(n => n <= auj); if (js.length) hOuverts.add(passe.length ? Math.max(...passe) : Math.min(...js)); } const on = $("#canaux .on"); if (on && innerWidth < 1000) on.scrollIntoView({inline: "center", block: "nearest"}); }
+  if (!l.length && !agenda) { poser($("#h-corps"), `<p class="pas" style="padding-left:0">Aucune alerte avec ces choix.</p>`); return; }
   const vieux = hf.lot === "r" || hf.lot === "s" ? filtrerH(hCanal, {lot: 1}).filter(x => x[EN] && !dansLot(x)).length : 0;
   const lot = hCanal === "nba-live-l" ? `<p class="petit note">Toutes les alertes du canal Telegram « Grosses Alertes NBA Live » depuis le 20 octobre, à la cote de leur première alerte. Le gain suppose tous les paris pris à cette cote : ce n'est pas un gain réel. Elles ne comptent pas dans « Tous les canaux ».</p>` : hCanal === "bot" ? `<p class="petit note">${hf.prise === "f" ? "Paris que tes réglages demandent au bot de laisser passer : le gain affiché est celui qu'ils auraient fait." : hf.prise === "r" ? "Paris que le bot n'a pas réussi à prendre : le gain affiché est celui qu'ils auraient fait." : "Paris simulés à partir des alertes réellement traitées par le bot. Quand il ne tournait pas, il n'y a pas de simulation pour ces alertes. Les ratés sont affichés, mais ne comptent ni dans le gain ni dans les passés et perdus."} Rien de tout ça ne compte dans « Tous les canaux ».</p>` : hf.lot === "r" || hf.lot === "s" ? `<p class="petit note">Les anciennes alertes sont rejouées avec les règles d'aujourd'hui.${vieux ? ` ${pluriel(vieux, "alerte")} envoyée${vieux > 1 ? "s" : ""} à l'époque ${vieux > 1 ? "sont écartées" : "est écartée"}${hCanal === "nba-live" ? ", surtout chez PMU" : hCanal === "nba-avant" ? ", surtout parce qu'elles sont parties après le coup d'envoi" : hCanal && !hCanal.startsWith("nba-") ? " : la cote ne payait pas assez, ou un seul avis en face" : ""}.` : ""} Ces règles ont été choisies en partie d'après ces résultats : le rendement passé est donc un peu flatteur.</p>` : "";
   const ordre = hVue === "jours" ? `<div class="rang"><span class="petit">Dans chaque jour, ranger par</span><button data-ordre="m" aria-pressed="${hf.ordre === "m"}">Match</button><button data-ordre="h" aria-pressed="${hf.ordre !== "m"}">Heure</button></div>` : "";
@@ -1197,7 +1227,7 @@ $("#cal").addEventListener("click", e => {
   if (e.target === $("#cal") || b && b.dataset.fermer !== undefined) { $("#cal").close(); return; }
   if (!b) return;
   if (b.dataset.mois) { calMois += +b.dataset.mois; peindreCal(); }
-  else if (b.dataset.cal) { hf.jour = +b.dataset.cal; hOuverts.add(hf.jour); $("#cal").close(); if (hVue !== "jours") location.hash = `#/historique${hCanal ? "/" + hCanal : ""}`; else peindreHisto(); $("#h-corps").scrollIntoView({block: "start"}); }
+  else if (b.dataset.cal) { hf.du = hf.au = ""; hf.per = "0"; hf.jour = +b.dataset.cal; noterH(); hOuverts.add(hf.jour); $("#cal").close(); if (hVue !== "jours") location.hash = `#/historique${hCanal ? "/" + hCanal : ""}`; else peindreHisto(); $("#h-corps").scrollIntoView({block: "start"}); }
 });
 const ouvrirH = k => { hDetails.has(k) ? hDetails.delete(k) : hDetails.add(k); peindreHisto(); };
 $("#z-histo").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.al) { e.preventDefault(); ouvrirH(e.target.dataset.al); } });
@@ -1209,10 +1239,10 @@ $("#z-histo").addEventListener("click", e => {
   const d = b.dataset;
   if (b.id === "h-cal") { calMois = null; peindreCal(); $("#cal").showModal(); return; }
   if (d.site !== undefined) { const i = +d.site; hf.sites = hf.sites.includes(i) ? hf.sites.filter(x => x !== i) : [...hf.sites, i]; }
-  else if (b.id === "h-plage-raz") { hf.du = hf.au = ""; }
-  else if (b.id === "h-raz") Object.assign(hf, structuredClone(VIDE));
+  else if (b.id === "h-plage-raz") { hf.du = hf.au = ""; noterH(); }
+  else if (b.id === "h-raz") { Object.assign(hf, structuredClone(VIDE)); noterH(); }
   else if (d.jour) { const n = +d.jour; hOuverts.has(n) ? hOuverts.delete(n) : hOuverts.add(n); }
-  else if (d.date !== undefined) { hf.jour = d.date === "" || hf.jour === +d.date ? null : +d.date; }
+  else if (d.date !== undefined) { hf.du = hf.au = ""; hf.per = "0"; hf.jour = d.date === "" || hf.jour === +d.date ? null : +d.date; noterH(); }
   else if (d.match) { hMatchs.has(d.match) ? hMatchs.delete(d.match) : hMatchs.add(d.match); }
   else if (d.tous) hTous.add(+d.tous);
   else if (d.plus) hPlus.add(d.plus);
