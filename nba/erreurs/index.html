@@ -860,9 +860,11 @@ function gains(l) {                                  // cumul, une unite sur cha
 const part = m => { const t = m.total || 1, b = (k, n) => n ? `<i class="${k}" style="flex:${n / t}"></i>` : ""; return `<span class="part" aria-hidden="true">${b("g", m.g)}${b("p", m.p)}${b("a", m.a + m.r + m.s + m.m)}</span>`; };
 function peindreCanauxH() {
   poser($("#canaux"), [["", "Tous les canaux"], ...H_CANAUX].map(([c, n]) => {
-    const l = bilan ? filtrerH(c, {tout: 1}).filter(x => !nonPris(x)) : [], m = mesureH(l);
+    // Le sommaire doit compter toutes les alertes réellement archivées, y compris
+    // celles que les règles actuelles écartent. Le détail du canal garde son filtre.
+    const l = bilan ? filtrerH(c, {tout: 1, lot: 1}).filter(x => c === "bot" ? !nonPris(x) : true) : [], m = mesureH(l);
     if (!l.length && c && c !== hCanal && c !== "nba-live-l") return "";
-    return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} sur ${m.g + m.p}` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${argent(m.u)}</b><small>ROI ${signePct(m.roi)}</small>` : ""}</span></a>`;
+    return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} · ${m.p} perdu${m.p > 1 ? "s" : ""} · ${m.total} alertes` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${argent(m.u)}</b><small>ROI ${signePct(m.roi)}</small>` : ""}</span></a>`;
   }).join(""));
 }
 function peindreFiltresH() {
