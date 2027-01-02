@@ -755,8 +755,8 @@ function peindreFronton() {
 const T = 0, CA = 1, GE = 2, MA = 3, PA = 4, MT = 5, FM = 6, SE = 7, CO = 8, SI = 9, FA = 10, TR = 11, VA = 12, DU = 13, RE = 14, GA = 15, SC = 16, CP = 17, EN = 18, QT = 19, ID = 20, ST = 21, OK = 22, TS = 23, EST = 24, SU = 25, BO = 26;
 const nbaH = c => c.startsWith("nba-") || c === "bot";
 const sansFuturH = c => c === "nba-live" || c === "nba-live-l" || c === "bot";
-const dansH = (x, c) => !c ? x[CA] !== "bot" && x[CA] !== "nba-live-l" : (c === "super" ? x[SU] === 1 : x[CA] === c);
-const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA Live N", "NBA"], ["nba-live-l", "NBA Live L", "NBA"], ...CANAUX.slice(1), ["bot", "Bot (simulation)", ""]];      // NBA Live N : nos alertes ; NBA Live L : celles du canal Telegram « Grosses Alertes NBA Live » ; bot : paris simules. Les deux derniers sont hors de « Tous les canaux »
+const dansH = (x, c) => !c ? true : (c === "super" ? x[SU] === 1 : x[CA] === c);
+const H_CANAUX = [["nba-avant", "NBA avant-match", "NBA"], ["nba-live", "NBA Live N", "NBA"], ["nba-live-l", "NBA Live L", "NBA"], ...CANAUX.slice(1), ["bot", "Bot (simulation)", ""]];      // Le global réunit tous les canaux, y compris les deux canaux de comparaison.
 const REGLES = 1798342380;                           // 27/12 4 h 33 : depuis, toutes les alertes NBA suivent exactement les regles d'aujourd'hui
 const PMU = SITES.indexOf("PMU");
 const somme = l => l.reduce((a, b) => a + b, 0), virgule = (x, d = 2) => x.toFixed(d).replace(".", ",").replace("-", "−");
@@ -803,8 +803,8 @@ const nonPris = x => x[CA] === "bot" && !!x[BO].r, ecarte = x => nonPris(x) && !
 const horsGain = x => nonPris(x) && hf.prise !== (ecarte(x) ? "f" : "r");      // un pari non pris ne compte dans le gain que si on ne regarde que ceux-la
 const dansPrise = x => x[CA] !== "bot" || (hf.prise === "f" ? ecarte(x) : !ecarte(x) && (!hf.prise || (hf.prise === "r") === rate(x)));
 const VIDE = {prise: "", min: 0, res: "", sites: [], q: "", jour: null, du: "", au: "", dim: {}};
-let hf = Object.assign({per: "0", lot: "r", ordre: "m"}, structuredClone(VIDE), memo.lire("err_histo3", {})), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hMatchs = new Set(), hVenir = false, hJours = 30, hVu = "";
-const noterH = () => memo.noter("err_histo3", {per: hf.per, lot: hf.lot, ordre: hf.ordre, du: hf.du, au: hf.au});
+let hf = Object.assign({per: "0", lot: "d", ordre: "m"}, structuredClone(VIDE), memo.lire("err_histo4", {})), hCanal = "", hVue = "jours", hOuverts = new Set(), hTous = new Set(), hPlus = new Set(), hMatchs = new Set(), hVenir = false, hJours = 30, hVu = "";
+const noterH = () => memo.noter("err_histo4", {per: hf.per, lot: hf.lot, ordre: hf.ordre, du: hf.du, au: hf.au});
 const nomH = c => c ? (H_CANAUX.find(x => x[0] === c) || ["", c])[1] : "Tous les canaux", signeH = c => c === "bot" ? '<i class="em" aria-hidden="true">🤖</i>' : c ? signeCanal(c.startsWith("nba-") ? "nba" : c) : signeCanal("");
 const nuit = x => x[JR] ??= paris((x[FM] === "Long terme" ? x[T] : x[ST]) - 8 * 3600).n, JR = 27;      // jour du match (long terme : jour de l'alerte) ; la journee va de 8 h a 8 h : un match NBA de 3 h du matin compte avec la soirée de la veille
 const jourIso = s => /^\d{4}-\d\d-\d\d$/.test(s || "") ? Date.parse(s + "T00:00:00Z") / 864e5 : null;
@@ -862,7 +862,7 @@ function peindreCanauxH() {
   poser($("#canaux"), [["", "Tous les canaux"], ...H_CANAUX].map(([c, n]) => {
     // Le sommaire doit compter toutes les alertes réellement archivées, y compris
     // celles que les règles actuelles écartent. Le détail du canal garde son filtre.
-    const l = bilan ? filtrerH(c, {tout: 1, lot: 1}).filter(x => c === "bot" ? !nonPris(x) : true) : [], m = mesureH(l);
+    const l = bilan ? filtrerH(c, {tout: 1, lot: 1}) : [], m = mesureH(l);
     if (!l.length && c && c !== hCanal && c !== "nba-live-l") return "";
     return `<a class="canal${c === hCanal ? " on" : ""}" href="#/historique${c ? "/" + c : ""}${hVue === "rentable" ? "/rentable" : ""}"${c === hCanal ? ' aria-current="true"' : ""}>${signeH(c)}<span><b>${esc(n)}</b><small>${m.g + m.p ? `${m.g} passé${m.g > 1 ? "s" : ""} · ${m.p} perdu${m.p > 1 ? "s" : ""} · ${m.total} alertes` : pluriel(m.total, "alerte")}</small></span><span class="d">${m.n ? `<b class="${teinte(m.u)}">${argent(m.u)}</b><small>ROI ${signePct(m.roi)}</small>` : ""}</span></a>`;
   }).join(""));
